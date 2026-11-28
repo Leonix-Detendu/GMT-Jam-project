@@ -38,6 +38,13 @@ public class IslandController : MonoBehaviour
                 if (hitIsland != null && hitIsland.isControllable)
                 {
                     focusedIslandScript = hit.collider.GetComponentInParent<IslandScript>();
+
+                    Rigidbody rb = GetComponent<Rigidbody>();
+
+                    if (rb != null)
+                    {
+                        rb.linearVelocity = Vector3.zero + Vector3.Scale(rb.linearVelocity, Vector3.up);
+                    }
                 }
                 
                 if( focusedIslandScript != null ) focusedIsland = focusedIslandScript.gameObject;
@@ -79,10 +86,9 @@ public class IslandController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (focusedIsland != null && focusedIslandScript.isRotatable )
+        if (focusedIsland != null && focusedIslandScript.isRotatable)
         {
             focusedIslandScript.RotateIsland(rotateInput);
         }
     }
-
 }

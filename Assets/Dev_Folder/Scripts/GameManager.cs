@@ -24,6 +24,8 @@ public class GameManager : MonoBehaviour
 
     private bool gameIsPaused;
 
+    [HideInInspector] public bool isSettingUpNewGoal;
+
     private void Awake()
     {
         if (instance != null && instance != this)
@@ -49,13 +51,23 @@ public class GameManager : MonoBehaviour
 
     public void MoveNewGoalIslandToNextPos()
     {
+        
         foreach (GameObject island in flyingIslands)
         {
             IslandScript islandScript = island.GetComponent<IslandScript>();
 
             if (islandScript.isGoalIsland)
             {
+                isSettingUpNewGoal = true;
                 islandScript.isMoving = true;
+                islandScript.isMovingTowardGoal = true;
+
+                foreach (Collider collider in islandScript.physicColliders)
+                {
+                    collider.enabled = false;
+                }
+
+                islandScript.securityCollider.enabled = false;
 
                 int indexOfNextPos = Random.Range(0, xZGoalPos.Length);
 
@@ -79,6 +91,8 @@ public class GameManager : MonoBehaviour
 
                 elevationValue += elevationStep;
                 currentXZGoalPos = nextXZGoalPos;
+
+                break;
             }
         }
     }

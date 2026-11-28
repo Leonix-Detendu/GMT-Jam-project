@@ -68,7 +68,7 @@ PrefabInstance:
       objectReference: {fileID: 5032648497477348304}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: rotateSpeed
-      value: 100
+      value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: isGoalIsland
@@ -84,7 +84,7 @@ PrefabInstance:
       objectReference: {fileID: 1508297561619138207}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: baseMoveSpeed
-      value: 20
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: flyingIslands.Array.size
@@ -328,7 +328,7 @@ PrefabInstance:
       objectReference: {fileID: 5032648497477348304}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: rotateSpeed
-      value: 100
+      value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: respawnPoint
@@ -340,7 +340,7 @@ PrefabInstance:
       objectReference: {fileID: 1508297561619138207}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: baseMoveSpeed
-      value: 20
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: flyingIslands.Array.size
@@ -584,7 +584,7 @@ PrefabInstance:
       objectReference: {fileID: 5032648497477348304}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: rotateSpeed
-      value: 100
+      value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: respawnPoint
@@ -596,7 +596,7 @@ PrefabInstance:
       objectReference: {fileID: 4570664794304737214}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: baseMoveSpeed
-      value: 20
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 928252783948515152, guid: db029b893f700184490c7c75d93c0864, type: 3}
       propertyPath: startingIsland

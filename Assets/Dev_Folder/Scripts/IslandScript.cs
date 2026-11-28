@@ -1,8 +1,14 @@
+using System.Linq.Expressions;
 using TMPro;
 using UnityEngine;
 
 public class IslandScript : MonoBehaviour
 {
+    public GameObject[] physicObjects;
+    [HideInInspector] public Collider[] physicColliders;
+
+    public Collider securityCollider;
+
     private GameObject directionalArrows;
     [HideInInspector] public bool isMoving;
     [HideInInspector] public bool shouldMoveBack;
@@ -14,6 +20,7 @@ public class IslandScript : MonoBehaviour
     [SerializeField] private IslandScript sisterIslandScript;
 
     public bool isGoalIsland;
+    [HideInInspector] public bool isMovingTowardGoal;
 
     [HideInInspector] public bool lastIslandWherePWasStanding;
 
@@ -25,9 +32,6 @@ public class IslandScript : MonoBehaviour
 
     [SerializeField] private float baseMoveSpeed;
     [HideInInspector] public float moveSpeed;
-
-    [SerializeField] private float minRange;
-    [SerializeField] private float maxRange;
 
     [SerializeField] private float baseRange;
     [HideInInspector] public float range;
@@ -94,6 +98,14 @@ public class IslandScript : MonoBehaviour
             isControllable = false;
             lastIslandWherePWasStanding = true;
         }
+
+        securityCollider = transform.Find("Security Collider").GetComponent<BoxCollider>();
+
+        physicColliders = new Collider[physicObjects.Length];
+        for ( int i = 0; i < physicObjects.Length; i++)
+        {
+            physicColliders[i] = physicObjects[i].GetComponent<Collider>();
+        }
     }
 
     private void FixedUpdate()
@@ -121,18 +133,7 @@ public class IslandScript : MonoBehaviour
 
         if ((rb.position - targetPos).sqrMagnitude <= 0.01f)
         {
-            currentPos = rb.position;
-            isMoving = false;
-            if (shouldMoveBack)
-            {
-                MakeDirArrowsReappear();
-            }
-            shouldMoveBack = false;
-            isRotatable = true;
-
-            moveSpeed = baseMoveSpeed;
-            range = baseRange;
-            GameManager.instance.RecalculateDeathHeightThreshold();
+            StopMoving();
         }
     }
 
@@ -218,4 +219,31 @@ public class IslandScript : MonoBehaviour
         targetPos = startPos;
     }
 
+    public void StopMoving()
+    {
+        currentPos = rb.position;
+        isMoving = false;
+
+        if (isControllable)
+        {
+            MakeDirArrowsReappear();
+        }
+
+        shouldMoveBack = false;
+        isRotatable = true;
+
+        isMovingTowardGoal = false;
+        GameManager.instance.isSettingUpNewGoal = false;
+
+        moveSpeed = baseMoveSpeed;
+        range = baseRange;
+        GameManager.instance.RecalculateDeathHeightThreshold();
+
+        foreach(Collider collider in physicColliders)
+        {
+            collider.enabled = true;
+        }
+
+        securityCollider.enabled = true;
+    }
 }
