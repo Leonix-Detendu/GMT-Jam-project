@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1247887387773948585}
   - component: {fileID: 2651646586142418769}
   - component: {fileID: 7667712523614152690}
+  - component: {fileID: 9145547681465704651}
   m_Layer: 7
   m_Name: Arrow
   m_TagString: Untagged
@@ -82,6 +83,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.25, y: 0.25, z: 1.35}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &9145547681465704651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4506112301799838919}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e86b71e88aac01f47a8264f6570e0a6d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LightArrow
 --- !u!1 &5363738095608892615
 GameObject:
   m_ObjectHideFlags: 0

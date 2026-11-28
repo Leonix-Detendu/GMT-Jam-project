@@ -280,10 +280,10 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 1
-  m_Constraints: 80
+  m_Constraints: 112
   m_CollisionDetection: 0
 --- !u!65 &3088200293142463717
 BoxCollider:
@@ -292,7 +292,7 @@ BoxCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4514736492471712245}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 95b97b0598eefe34da731c0ed5651903, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -318,24 +318,37 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9b69252656223e418a829ab399a748b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
-  diagonalReleaseBuffer: 0
-  moveSpeed: 20
-  jumpForce: 10
+  gravity: 50
+  diagonalReleaseBuffer: 0.1
+  targetMoveSpeed: 20
+  groundAccelFactor: 20
+  airAccelFactor: 5
+  jumpForce: 20
   rotationSpeed: 15
   isGrounded: 0
-  groundCheckRadius: 0.5
+  groundCheckRadius: 1.1
   groundLayer:
     serializedVersion: 2
     m_Bits: 8
+  margeAngleMaxForGrounded: 30
+  freezePlayerDelay: 0.2
+  isLoadingTakeOff: 0
   takeOffChargeRate: 5
-  loadingTakeOffDelay: 0.1
-  initFlightDuration: 1.5
-  flightDurationIncreaseRate: 0
-  maxFlightDuration: 5
+  loadingTakeOffDelay: 0.5
+  isFlying: 0
+  initFlightDuration: 0.5
+  flightDurationIncreaseRate: 0.5
+  maxFlightDuration: 2
   maxSteerAngleFactor: 0.5
-  initFlightSpeed: 30
-  maxFlightSpeed: 30
-  airTurnSpeed: 2
+  flightSpeed: 50
+  airTurnSpeed: 50
+  isGliding: 0
+  glidingAccelFactor: 8
+  glidingFallSpeed: 5
+  islands:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &8402618125678845552
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -381,7 +394,8 @@ MonoBehaviour:
   aimCamera: {fileID: 0}
   aimCameraTarget: {fileID: 8797294207389444640}
   standartCamera: {fileID: 0}
-  maxAimDistance: 150
+  flyingCamera: {fileID: 0}
+  maxAimDistance: 300
   aimLayerMask:
     serializedVersion: 2
     m_Bits: 64
@@ -389,17 +403,15 @@ MonoBehaviour:
   minPitch: -60
   maxPitch: 70
   pitchResetSpeed: 5
-  delayBeforeSwitchingCam: 1
+  delayBeforeSwitchingCam: 0.5
   horizontalTurnAmount: 0
   arrowPrefab: {fileID: 4506112301799838919, guid: e7f6271f0c9dacb41b7d923c5fe49957, type: 3}
   arrowSpawnPoint: {fileID: 3779078263242570634}
-  minArrowSpeed: 25
-  maxArrowSpeed: 70
-  chargeRate: 30
+  arrowSpeed: 100
+  arrowMaxTime: 5
   releaseArrowMinDelay: 1
   isChargingBow: 0
   isAiming: 0
-  islandControllerScript: {fileID: 0}
 --- !u!114 &1969541507076493716
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -412,7 +424,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84bb7d70098be2248bb8b129d4930267, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IslandController
-  maxRangeOfRay: 100
+  maxRangeOfRay: 800
   islandLayerMask:
     serializedVersion: 2
     m_Bits: 8
