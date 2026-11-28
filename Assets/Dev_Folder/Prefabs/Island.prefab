@@ -955,6 +955,72 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
+--- !u!1 &1106019504937118305
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6500413485383624096}
+  - component: {fileID: 5401186908715810150}
+  - component: {fileID: 7413704361445989441}
+  m_Layer: 0
+  m_Name: Security Collider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6500413485383624096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1106019504937118305}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5253156543032093000}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &5401186908715810150
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1106019504937118305}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 51.406265, y: 51.348953, z: 52.082848}
+  m_Center: {x: 0.05637741, y: 5.44048, z: -0.05638504}
+--- !u!114 &7413704361445989441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1106019504937118305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28b320ebce22af34eb2d5bc83414945f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SecurityCollider
 --- !u!1 &6745096679616157456
 GameObject:
   m_ObjectHideFlags: 0
@@ -1021,6 +1087,7 @@ Transform:
   - {fileID: 3730919632084914672}
   - {fileID: 7591509739332225829}
   - {fileID: 2107242740862306724}
+  - {fileID: 6500413485383624096}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &6483688292747536850
@@ -1062,28 +1129,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9dbe0b5cbae9b7249a201828c8e7ef90, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IslandScript
+  physicObjects:
+  - {fileID: 917220321163022323}
+  - {fileID: 261683847157067405}
+  physicColliders: []
+  securityCollider: {fileID: 0}
   isMoving: 0
   shouldMoveBack: 0
   flyingIslands: []
   startingIsland: 0
   sisterIslandScript: {fileID: 0}
   isGoalIsland: 0
+  isMovingTowardGoal: 0
   lastIslandWherePWasStanding: 0
   direction: {x: 0, y: 0, z: 0}
   currentPos: {x: 0, y: 0, z: 0}
   previousPos: {x: 0, y: 0, z: 0}
   targetPos: {x: 0, y: 0, z: 0}
-  baseMoveSpeed: 0
+  baseMoveSpeed: 50
   moveSpeed: 0
-  minRange: 0
-  maxRange: 0
-  baseRange: 0
+  baseRange: 50
   range: 0
-  rotateSpeed: 0
+  rotateSpeed: 200
   isControllable: 0
   isBackable: 0
   isRotatable: 0
-  respawnPoint: {fileID: 0}
+  respawnPoint: {fileID: 6745096679616157456}
   rb: {fileID: 0}
 --- !u!1 &7650759278555085218
 GameObject:

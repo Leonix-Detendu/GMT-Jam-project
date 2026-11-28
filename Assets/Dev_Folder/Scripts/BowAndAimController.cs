@@ -31,9 +31,8 @@ public class BowAndAimController : MonoBehaviour
     [SerializeField] private GameObject arrowPrefab;
     [SerializeField] private Transform arrowSpawnPoint;
 
-    [SerializeField] private float minArrowSpeed = 25f;
-    [SerializeField] private float maxArrowSpeed = 70f;
-    [SerializeField] private float chargeRate = 30f;
+    [SerializeField] private float arrowSpeed;
+    [SerializeField] private float arrowMaxTime = 5f;
 
     [SerializeField] private float releaseArrowMinDelay;
     private bool canReleaseArrow;
@@ -42,37 +41,51 @@ public class BowAndAimController : MonoBehaviour
     private bool anArrowCanBeLoaded;
 
     private Camera mainCamera;
-    private float currentArrowSpeed;
 
     [HideInInspector] public bool isAiming;
 
-    [SerializeField] private IslandController islandControllerScript;
+    private IslandController islandControllerScript;
+    private PlayerController playerControllerScript;
 
 
     void Start()
     {
         orbitStandartCamera = standartCamera.GetComponent<CinemachineOrbitalFollow>();
         mainCamera = Camera.main;
-        currentArrowSpeed = minArrowSpeed;
         anArrowCanBeLoaded = true;
         islandControllerScript = GetComponent<IslandController>();
+        playerControllerScript = GetComponent<PlayerController>();
     }
 
     private void Update()
     {
-        if (isChargingBow)
-        {
-            currentArrowSpeed = Mathf.Min(currentArrowSpeed + chargeRate * Time.deltaTime, maxArrowSpeed);
-        }
 
         if (isAiming)
         {
             if (!islandControllerScript.isFocusingIsland)
             {
                 currentPitch -= lookInput.y * aimSensitivity;
-                currentPitch = Mathf.Clamp(currentPitch, minPitch, maxPitch);
-                aimCameraTarget.localRotation = Quaternion.Euler(currentPitch, 0f, 0f);
 
+                float adjustedMaxPitch = maxPitch;
+                float adjustedMinPitch = minPitch;
+
+                if (playerControllerScript.isLoadingTakeOff)
+                {
+                    adjustedMaxPitch = -playerControllerScript.minFlyingAngle;
+                    adjustedMinPitch = -playerControllerScript.maxFlyingAngle;
+                }
+
+                currentPitch = Mathf.Clamp(currentPitch, adjustedMinPitch, adjustedMaxPitch);
+
+                if (playerControllerScript.isGliding)
+                {
+                    aimCameraTarget.localRotation = Quaternion.Euler(currentPitch - 90f, 0f, 0f);
+                }
+                else
+                {
+                    aimCameraTarget.localRotation = Quaternion.Euler(currentPitch, 0f, 0f);
+                }
+                   
                 horizontalTurnAmount += lookInput.x * aimSensitivity;
             }
         }
@@ -95,13 +108,13 @@ public class BowAndAimController : MonoBehaviour
             canReleaseArrow = false;
             isChargingBow = false;
             anArrowCanBeLoaded = true;
-            currentArrowSpeed = minArrowSpeed;
         }
     }
 
     public void OnFire(InputValue value)
     {
-        if (value.isPressed)
+
+        if (value.isPressed && !playerControllerScript.isFlying && !playerControllerScript.isLoadingTakeOff && !playerControllerScript.isLoadingTakeOff)
         {
             if (!islandControllerScript.isFocusingIsland)
             {
@@ -114,12 +127,10 @@ public class BowAndAimController : MonoBehaviour
                     StartCoroutine(canReleaseArrowRoutine());
                     isChargingBow = true;
                 }
-
-                currentArrowSpeed = minArrowSpeed;
             }
         }
 
-        else
+        else if (isAiming || isChargingBow)
         {
             currentSwitchingCamRoutine = StartCoroutine(SwitchingCamRoutine(false));
             shouldReleaseArrow = true;
@@ -142,10 +153,10 @@ public class BowAndAimController : MonoBehaviour
 
         if (arrowRb != null)
         {
-            arrowRb.linearVelocity = shootDirection * currentArrowSpeed;
+            arrowRb.linearVelocity = shootDirection * arrowSpeed;
         }
 
-        Destroy(arrow, 5f);
+        Destroy(arrow, arrowMaxTime);
     }
 
     public IEnumerator SwitchingCamRoutine(bool isTakingOff)
@@ -161,8 +172,13 @@ public class BowAndAimController : MonoBehaviour
         yield return new WaitForSeconds(delayBeforeSwitchingCam);
         yield return new WaitWhile(() => islandControllerScript.isFocusingIsland);
 
-        orbitStandartCamera.HorizontalAxis.Value = gameObject.transform.eulerAngles.y;
-        
+
+        Vector3 flatForward = Vector3.ProjectOnPlane(transform.forward + transform.up, Vector3.up);
+        if (flatForward.sqrMagnitude > 0.001f)
+        {
+            orbitStandartCamera.HorizontalAxis.Value = Quaternion.LookRotation(flatForward).eulerAngles.y;
+        }
+
         float ratio;
         float relativePitch;
 
@@ -245,15 +261,35 @@ public class BowAndAimController : MonoBehaviour
                 }
 
                 Quaternion targetYaw = Quaternion.LookRotation(flatPlayerToTarget) * Quaternion.Euler(0f, parallaxAngle, 0f);
+
                 Rigidbody playerRb = GetComponent<Rigidbody>();
-                playerRb.MoveRotation(targetYaw);
-                transform.rotation = targetYaw;
+
+                Quaternion nextPlayerRotation = targetYaw;
+
+                if (playerControllerScript != null && playerControllerScript.isGliding)
+                {
+                    nextPlayerRotation *= Quaternion.Euler(90f, 0f, 0f);
+                }
+
+                playerRb.MoveRotation(nextPlayerRotation);
+
             }
 
             Vector3 camToTarget = (targetPoint - aimCameraTarget.position).normalized;
             float targetPitch = -Mathf.Asin(Mathf.Clamp(camToTarget.y, -1f, 1f)) * Mathf.Rad2Deg;
-            currentPitch = Mathf.Clamp(targetPitch, minPitch, maxPitch);
-            aimCameraTarget.localRotation = Quaternion.Euler(currentPitch, 0f, 0f);
+
+            float adjustedMaxPitch = maxPitch;
+            float adjustedMinPitch = minPitch;
+
+            if (playerControllerScript.isLoadingTakeOff)
+            {
+                adjustedMaxPitch = -playerControllerScript.minFlyingAngle;
+                adjustedMinPitch = -playerControllerScript.maxFlyingAngle;
+            }
+
+            currentPitch = Mathf.Clamp(targetPitch, adjustedMinPitch, adjustedMaxPitch);
+
+            aimCameraTarget.localRotation = Quaternion.Euler(playerControllerScript.isGliding ? currentPitch - 90f : currentPitch, 0f, 0f);
         }
 
         aimCamera.Priority = 15;
