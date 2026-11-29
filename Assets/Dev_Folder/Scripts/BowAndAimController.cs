@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 
 public class BowAndAimController : MonoBehaviour
 {
+
     public CinemachineCamera aimCamera;
     [SerializeField] private Transform aimCameraTarget;
 
@@ -126,6 +127,7 @@ public class BowAndAimController : MonoBehaviour
                     anArrowCanBeLoaded = false;
                     StartCoroutine(canReleaseArrowRoutine());
                     isChargingBow = true;
+                    AudioManager.instance.PlayInterruptibleSFX(AudioManager.instance.bowChargeClip);
                 }
             }
         }
@@ -157,6 +159,8 @@ public class BowAndAimController : MonoBehaviour
         }
 
         playerControllerScript.animator.SetTrigger("Release");
+        AudioManager.instance.StopInterruptibleSFX();
+        AudioManager.instance.PlaySFX(AudioManager.instance.bowReleaseClip);
         Destroy(arrow, arrowMaxTime);
     }
 
@@ -224,11 +228,15 @@ public class BowAndAimController : MonoBehaviour
     private Vector3 GetCursorTargetPoint()
     {
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        if (Physics.Raycast(ray, out RaycastHit hit, maxAimDistance, aimLayerMask))
+
+        if (Physics.Raycast(ray, out RaycastHit hit, maxAimDistance, aimLayerMask, QueryTriggerInteraction.Collide))
         {
             return hit.point;
         }
-        return ray.GetPoint(maxAimDistance);
+
+        Vector3 maxPoint = ray.GetPoint(maxAimDistance);
+
+        return maxPoint;
     }
 
     private Vector3 CursorDirection()

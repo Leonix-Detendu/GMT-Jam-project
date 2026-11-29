@@ -51,7 +51,8 @@ public class GameManager : MonoBehaviour
 
     public void MoveNewGoalIslandToNextPos()
     {
-        
+        AudioManager.instance.PlaySFX(AudioManager.instance.rewardClip);
+
         foreach (GameObject island in flyingIslands)
         {
             IslandScript islandScript = island.GetComponent<IslandScript>();

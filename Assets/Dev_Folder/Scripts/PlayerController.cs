@@ -26,6 +26,7 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float rotationSpeed;
 
     [HideInInspector] public bool isGrounded;
+    private bool wasGrounded;
     private Vector3 initGroundCheckLocalPos;
     private CapsuleCollider capsuleCollider;
     [SerializeField] private float groundCheckRadius;
@@ -279,6 +280,11 @@ public class PlayerController : MonoBehaviour
         {
             rb.linearVelocity = Vector3.zero;
         }
+        if (isGrounded && !wasGrounded)
+        {
+            AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0.8f, 1.4f); 
+        }
+        wasGrounded = isGrounded;
     }
 
     private void JumpOrTakeOff()
@@ -300,12 +306,14 @@ public class PlayerController : MonoBehaviour
             flightDirection = camForward.normalized;
             initFlightDirection = flightDirection;
             StartCoroutine(FlyingRoutine());
+            AudioManager.instance.PlaySFXSegment(AudioManager.instance.takeOffClip, 0f, 0.7f);
         }
 
         else
         {
             rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
             hasJumped = true;
+            AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0f, 0.45f);
         }
     }
 

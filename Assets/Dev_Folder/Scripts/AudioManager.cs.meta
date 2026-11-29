@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: cfc18e982209ba944a420f7eef604c21
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - musicSource: {instanceID: 0}
+  - sfxSource: {instanceID: 0}
+  - jumpClip: {instanceID: 0}
+  - takeOffClip: {instanceID: 0}
+  - bowChargeClip: {fileID: 8300000, guid: dc883f1afcee26549a25d52ac04a99b4, type: 3}
+  - bowReleaseClip: {instanceID: 0}
+  - arrowHitClip: {instanceID: 0}
+  - islandFocusClip: {instanceID: 0}
+  - islandRecallClip: {instanceID: 0}
+  - backgroundMusic: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

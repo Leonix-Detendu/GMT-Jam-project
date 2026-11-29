@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6500413485383624096}
   - component: {fileID: 5401186908715810150}
   - component: {fileID: 7413704361445989441}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: Security Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
