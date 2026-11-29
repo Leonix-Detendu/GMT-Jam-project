@@ -156,6 +156,7 @@ public class BowAndAimController : MonoBehaviour
             arrowRb.linearVelocity = shootDirection * arrowSpeed;
         }
 
+        playerControllerScript.animator.SetTrigger("Release");
         Destroy(arrow, arrowMaxTime);
     }
 

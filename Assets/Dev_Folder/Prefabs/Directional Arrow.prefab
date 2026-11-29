@@ -548,7 +548,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 85e212f17754df44ebfdf9109f1a36b6, type: 2}
+  - {fileID: 2100000, guid: 6f1fa8930984d7d48b96ec4cb97b9a14, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -649,6 +649,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1851f2790ebbd343aa73c8f4533e46a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MovingArrow
+  direction: {x: 0, y: 0, z: 0}
 --- !u!54 &5937946907141688268
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -1945,7 +1946,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 85e212f17754df44ebfdf9109f1a36b6, type: 2}
+  - {fileID: 2100000, guid: 6f1fa8930984d7d48b96ec4cb97b9a14, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

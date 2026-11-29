@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 5191372601866647873}
   - component: {fileID: 8094068137680940201}
   - component: {fileID: 6192579181222539514}
+  - component: {fileID: 7043337973338220981}
   m_Layer: 0
   m_Name: "B\xE9zierCurve.001"
   m_TagString: Untagged
@@ -90,6 +91,81 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &7043337973338220981
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3355465478299746525}
+  m_Material: {fileID: 13400000, guid: 95b97b0598eefe34da731c0ed5651903, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6882987120644314916, guid: ed9b545d1680e40409fa634f3db1589b, type: 3}
+--- !u!1 &3601316159529636791
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4072378364931236878}
+  - component: {fileID: 730081383697420606}
+  m_Layer: 0
+  m_Name: Ground
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4072378364931236878
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3601316159529636791}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.73, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5233845751658267844}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &730081383697420606
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3601316159529636791}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.3730493, y: 0.94824827, z: 5.3471723}
+  m_Center: {x: 0.03881383, y: -0.2587604, z: 0.00000023841858}
 --- !u!1 &4487037818245305111
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,6 +177,7 @@ GameObject:
   - component: {fileID: 6765986777020013944}
   - component: {fileID: 2908839780762481065}
   - component: {fileID: 117918288894630942}
+  - component: {fileID: 3537108407522869479}
   m_Layer: 0
   m_Name: "B\xE9zierCurve.002"
   m_TagString: Untagged
@@ -180,6 +257,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &3537108407522869479
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4487037818245305111}
+  m_Material: {fileID: 13400000, guid: 95b97b0598eefe34da731c0ed5651903, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6882987120644314916, guid: ed9b545d1680e40409fa634f3db1589b, type: 3}
 --- !u!1 &5459470176440950790
 GameObject:
   m_ObjectHideFlags: 0
@@ -191,6 +290,7 @@ GameObject:
   - component: {fileID: 7355411958984763500}
   - component: {fileID: 7718240493773464995}
   - component: {fileID: 8173570254764764574}
+  - component: {fileID: 5569851369961075962}
   m_Layer: 0
   m_Name: root1
   m_TagString: Untagged
@@ -271,6 +371,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &5569851369961075962
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5459470176440950790}
+  m_Material: {fileID: 13400000, guid: 95b97b0598eefe34da731c0ed5651903, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6882987120644314916, guid: ed9b545d1680e40409fa634f3db1589b, type: 3}
 --- !u!1 &6014397823239197444
 GameObject:
   m_ObjectHideFlags: 0
@@ -282,6 +404,7 @@ GameObject:
   - component: {fileID: 7184724855716629445}
   - component: {fileID: 5260223891192069589}
   - component: {fileID: 1212575578696362028}
+  - component: {fileID: 1215075647563876082}
   m_Layer: 0
   m_Name: tree.001
   m_TagString: Untagged
@@ -361,6 +484,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &1215075647563876082
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6014397823239197444}
+  m_Material: {fileID: 13400000, guid: 95b97b0598eefe34da731c0ed5651903, type: 2}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 6882987120644314916, guid: ed9b545d1680e40409fa634f3db1589b, type: 3}
 --- !u!1 &6515044899199225474
 GameObject:
   m_ObjectHideFlags: 0
@@ -390,6 +535,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 4072378364931236878}
   - {fileID: 5191372601866647873}
   - {fileID: 7355411958984763500}
   - {fileID: 7184724855716629445}

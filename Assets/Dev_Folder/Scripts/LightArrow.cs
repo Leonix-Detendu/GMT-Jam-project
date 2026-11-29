@@ -4,9 +4,9 @@ public class LightArrow : MonoBehaviour
 {
     private void OnTriggerEnter(Collider collider)
     {
-        if (!collider.isTrigger)
+        if (!collider.isTrigger && collider.gameObject.layer != LayerMask.NameToLayer("Player"))
         {
-            Destroy(gameObject);
+           // Destroy(gameObject);
         }
     }
 }

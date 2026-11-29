@@ -90,5 +90,33 @@ public class IslandController : MonoBehaviour
         {
             focusedIslandScript.RotateIsland(rotateInput);
         }
+
+        if (isFocusingIsland && focusedIsland != null)
+        {
+            LookAtControlledIsland(focusedIsland.transform);
+        }
+    }
+
+    private void LookAtControlledIsland(Transform targetIsland, float turnSpeed = 8f)
+    {
+        if (targetIsland == null) return;
+
+        // Direction horizontale uniquement (y = 0) pour que le personnage reste bien droit
+        Vector3 flatDir = targetIsland.position - transform.position;
+        flatDir.y = 0f;
+
+        if (flatDir.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRot = Quaternion.LookRotation(flatDir.normalized);
+
+            if (TryGetComponent<Rigidbody>(out Rigidbody rb))
+            {
+                rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, turnSpeed * Time.fixedDeltaTime));
+            }
+            else
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.fixedDeltaTime);
+            }
+        }
     }
 }
