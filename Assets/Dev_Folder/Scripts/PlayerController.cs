@@ -39,6 +39,7 @@ public class PlayerController : MonoBehaviour
     [HideInInspector] public bool isLoadingTakeOff;
     [SerializeField] private float takeOffChargeRate;
     [SerializeField] private float loadingTakeOffDelay;
+    
     private float holdingTime = 0f;
     [HideInInspector] public bool isFlying;
 
@@ -50,12 +51,8 @@ public class PlayerController : MonoBehaviour
     public float maxFlyingAngle;
 
     private Vector3 flightDirection;
-    private Vector3 initFlightDirection;
-
-    [SerializeField, Range(0f, 1f)] private float maxSteerAngleFactor;
 
     [SerializeField] private float flightSpeed;
-    [SerializeField] private float airTurnSpeed;
 
     [HideInInspector] public bool isGliding;
     [SerializeField] private float glidingAccelFactor;
@@ -76,6 +73,10 @@ public class PlayerController : MonoBehaviour
     private IslandScript[] islandsScripts;
 
     public Animator animator;
+
+    private bool shouldPlayMaxLoadSFX = true;
+    private bool shouldPlayWalkingSFX = true;
+    private bool shouldPlayFlyingSFX = true;
 
     void Start()
     {
@@ -317,7 +318,6 @@ public class PlayerController : MonoBehaviour
             }
 
             flightDirection = camForward.normalized;
-            initFlightDirection = flightDirection;
             StartCoroutine(FlyingRoutine());
             AudioManager.instance.PlaySFXSegment(AudioManager.instance.takeOffClip, 0f, 0.7f);
         }
@@ -328,6 +328,8 @@ public class PlayerController : MonoBehaviour
             hasJumped = true;
             AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0f, 0.45f);
         }
+
+        shouldPlayMaxLoadSFX = true;
     }
 
     private void LoadingTakeOff()
@@ -344,11 +346,17 @@ public class PlayerController : MonoBehaviour
             if (!isLoadingTakeOff)
             {
                 animator.SetTrigger("LoadingTakeOff");
+                AudioManager.instance.PlaySFX(AudioManager.instance.startTakeOffClip);
                 isLoadingTakeOff = true;
             }
 
             isLoadingTakeOff = true;
             flightDuration = Mathf.Min(flightDuration + flightDurationIncreaseRate * Time.fixedDeltaTime, maxFlightDuration);
+            if (flightDuration >= maxFlightDuration && shouldPlayMaxLoadSFX)
+            {
+                AudioManager.instance.PlaySFXSegment(AudioManager.instance.fullChargedClip, 0.3f, AudioManager.instance.fullChargedClip.length);
+                shouldPlayMaxLoadSFX = false;
+            }
         }
     }
 
@@ -440,18 +448,10 @@ public class PlayerController : MonoBehaviour
 
     private void FlyingMovements()
     {
-        if (moveInput.sqrMagnitude > 0.01f)
-        {
-            Vector3 inputDir = (mainCamera.transform.right * moveInput.x + mainCamera.transform.up * moveInput.y).normalized;
-            Vector3 targetDir = (initFlightDirection + inputDir * maxSteerAngleFactor).normalized;
-            flightDirection = Vector3.RotateTowards(flightDirection, targetDir, airTurnSpeed * Time.fixedDeltaTime, 0f);
-        }
-
         if (flightDirection.sqrMagnitude > 0.001f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(flightDirection) * Quaternion.Euler(90f, 0f, 0f);
-            Quaternion nextRotation = Quaternion.Slerp(rb.rotation, targetRotation, airTurnSpeed * Time.fixedDeltaTime);
-            rb.MoveRotation(nextRotation);
+            rb.MoveRotation(targetRotation);
         }
 
         rb.linearVelocity = flightSpeed * flightDirection;
@@ -533,6 +533,13 @@ public class PlayerController : MonoBehaviour
         if (isGrounded && (Mathf.Abs(rb.linearVelocity.x) > 5f || Mathf.Abs(rb.linearVelocity.z) > 5f))
         {
             animator.SetBool("Walking", true);
+
+            if (shouldPlayWalkingSFX)
+            {
+                shouldPlayWalkingSFX = false;
+                AudioManager.instance.PlaySFX(AudioManager.instance.walkingClip);
+                StartCoroutine(WaitingForPlayWalkingSFXRoutine());
+            }
         }
         else
         {
@@ -560,7 +567,15 @@ public class PlayerController : MonoBehaviour
         if (isFlying)
         {
             animator.SetBool("Flying", true);
+            if (shouldPlayFlyingSFX)
+            {
+                AudioManager.instance.PlaySFX(AudioManager.instance.flyingClip);
+                shouldPlayFlyingSFX = false;
+                StartCoroutine(WaitingForPlayFlyingSFXRoutine());
+            }
+            
         }
+
         else
         {
             animator.SetBool("Flying", false);
@@ -575,5 +590,19 @@ public class PlayerController : MonoBehaviour
             animator.SetBool("Controlling", false);
         }
 
+    }
+
+    private IEnumerator WaitingForPlayWalkingSFXRoutine()
+    {
+        yield return new WaitForSeconds(AudioManager.instance.walkingClip.length);
+
+        shouldPlayWalkingSFX = true;
+    }
+
+    private IEnumerator WaitingForPlayFlyingSFXRoutine()
+    {
+        yield return new WaitForSeconds(AudioManager.instance.flyingClip.length);
+
+        shouldPlayFlyingSFX = true;
     }
 }

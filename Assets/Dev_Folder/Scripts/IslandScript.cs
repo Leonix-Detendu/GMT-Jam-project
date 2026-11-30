@@ -46,6 +46,8 @@ public class IslandScript : MonoBehaviour
 
     [HideInInspector] public Rigidbody rb;
 
+    [SerializeField] private GameObject lightColumn;
+
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
@@ -106,6 +108,9 @@ public class IslandScript : MonoBehaviour
         {
             physicColliders[i] = physicObjects[i].GetComponent<Collider>();
         }
+
+        lightColumn.SetActive(isGoalIsland);
+    
     }
 
     private void FixedUpdate()
@@ -190,6 +195,7 @@ public class IslandScript : MonoBehaviour
     {
         IslandScript jumpedFrom = null;
         IslandScript newGoal = null;
+        lightColumn.SetActive(false);
 
         foreach (GameObject island in flyingIslands)
         {
@@ -206,8 +212,10 @@ public class IslandScript : MonoBehaviour
         sisterIslandScript = jumpedFrom;
 
         jumpedFrom.sisterIslandScript = this;
+        jumpedFrom.sisterIslandScript.lightColumn.SetActive(false);
 
         newGoal.isGoalIsland = true;
+        newGoal.lightColumn.SetActive(true);
         newGoal.isControllable = false;
         newGoal.lastIslandWherePWasStanding = false;
         newGoal.sisterIslandScript = null;

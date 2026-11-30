@@ -7,6 +7,7 @@ public class LightArrow : MonoBehaviour
         if (!collider.isTrigger && collider.gameObject.layer != LayerMask.NameToLayer("Player") && collider.gameObject.layer != LayerMask.NameToLayer("Ground"))
         {
            Destroy(gameObject);
+           AudioManager.instance.PlaySFXAtPosition(AudioManager.instance.arrowHitClip, transform.position);
         }
     }
 }

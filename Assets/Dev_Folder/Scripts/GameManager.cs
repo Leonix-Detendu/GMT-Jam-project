@@ -84,7 +84,7 @@ public class GameManager : MonoBehaviour
             LooseGame();
         }
 
-        if (!isGameOver && ((Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame) || (Cursor.lockState == CursorLockMode.None && !gameIsPaused)))
+        if (!isGameOver && (Cursor.lockState == CursorLockMode.None && !gameIsPaused))
         {
             PauseGame();
         }
@@ -185,6 +185,7 @@ public class GameManager : MonoBehaviour
     private void LooseGame()
     {
         SetGameOver();
+        AudioManager.instance.PlaySFX(AudioManager.instance.gameOverClip);
         UImanager.crosshair.SetActive(false);
         UImanager.victoryDisplay.SetActive(false);
         UImanager.defeatDisplay.SetActive(true);
@@ -199,7 +200,7 @@ public class GameManager : MonoBehaviour
 
     public void SetGameOver()
     {
-
+        AudioManager.instance.musicSource.Stop();
         if (isGameOver) return;
         isGameOver = true;
         isTimerRunning = false;

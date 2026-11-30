@@ -18,7 +18,7 @@ public class BowAndAimController : MonoBehaviour
     [SerializeField] private float maxAimDistance = 150f;
     [SerializeField] private LayerMask aimLayerMask;
 
-    [SerializeField] private float aimSensitivity = 0.15f;
+    public float aimSensitivity = 0.15f;
     [SerializeField] private float minPitch = -60f;
     [SerializeField] private float maxPitch = 70f;
     [SerializeField] private float pitchResetSpeed = 5f;
@@ -162,6 +162,7 @@ public class BowAndAimController : MonoBehaviour
         
         GameObject arrow = Instantiate(arrowPrefab, arrowSpawnPoint.position, Quaternion.LookRotation(shootDirection));
         Rigidbody arrowRb = arrow.GetComponent<Rigidbody>();
+        AudioManager.instance.PlaySFXAttached(AudioManager.instance.arrowTravelingClip, arrow.transform);
 
         if (arrowRb != null)
         {

@@ -26,39 +26,47 @@ public class IslandController : MonoBehaviour
     public void OnFocusIsland(InputValue value)
     {
         if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
-
-        if (value.isPressed && !bowControllerScript.isChargingBow)
         {
-            Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            
-            RaycastHit hit;
+            focusedIslandScript = null;
+            focusedIsland = null;
+            return;
+        }
 
-            if (Physics.Raycast(ray, out hit, maxRangeOfRay, islandLayerMask))
+        if (value.isPressed)
+        {
+            if (bowControllerScript.isChargingBow) return;
+
+            Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            RaycastHit[] hits = Physics.RaycastAll(ray, maxRangeOfRay, islandLayerMask);
+
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (RaycastHit hit in hits)
             {
                 IslandScript hitIsland = hit.collider.GetComponentInParent<IslandScript>();
 
-                if (hitIsland != null && hitIsland.isControllable)
+                if (hitIsland == null || hitIsland.lastIslandWherePWasStanding)
+                    continue;
+
+                if (hitIsland.isControllable)
                 {
-                    focusedIslandScript = hit.collider.GetComponentInParent<IslandScript>();
+                    focusedIslandScript = hitIsland;
+                    focusedIsland = focusedIslandScript.gameObject;
 
                     Rigidbody rb = GetComponent<Rigidbody>();
-
                     if (rb != null)
                     {
-                        rb.linearVelocity = Vector3.zero + Vector3.Scale(rb.linearVelocity, Vector3.up);
+                        rb.linearVelocity = Vector3.Scale(rb.linearVelocity, Vector3.up);
                     }
-                }
-                
-                if( focusedIslandScript != null ) focusedIsland = focusedIslandScript.gameObject;
 
+                    break;
+                }
             }
         }
         else
         {
-            focusedIsland = null;
             focusedIslandScript = null;
-            rotateInput = 0f;
+            focusedIsland = null;
         }
     }
 

@@ -38,7 +38,7 @@ public class UIManager : MonoBehaviour
         if (victoryTimeText != null)
         {
             int seconds = Mathf.CeilToInt(Mathf.Max(0f, timeLeft));
-            victoryTimeText.text = "You made it with " + seconds + "s left, could you do it faster ??";
+            victoryTimeText.text = "You made it with " + seconds + "s left, can you do it faster next time ?";
         }
     }
 

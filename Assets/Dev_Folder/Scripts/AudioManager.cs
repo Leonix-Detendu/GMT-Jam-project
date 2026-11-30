@@ -5,20 +5,26 @@ public class AudioManager : MonoBehaviour
     public static AudioManager instance;
 
     [Header("Sources")]
-    [SerializeField] private AudioSource musicSource;
+    public AudioSource musicSource;
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioSource interruptibleSource;
 
     [Header("MainMenu & UI")]
     public AudioClip mainMenuMusic;
     public AudioClip UISound;
+    public AudioClip gameOverClip;
 
     [Header("Player and bow")]
+    public AudioClip walkingClip;
     public AudioClip jumpClip;
+    public AudioClip startTakeOffClip;
+    public AudioClip fullChargedClip;
     public AudioClip takeOffClip;
+    public AudioClip flyingClip;
     public AudioClip bowChargeClip;
     public AudioClip bowReleaseClip;
     public AudioClip arrowHitClip;
+    public AudioClip arrowTravelingClip;
 
     [Header("Islands and ambiance")]
     public AudioClip islandFocusClip;
@@ -88,5 +94,44 @@ public class AudioManager : MonoBehaviour
         double now = AudioSettings.dspTime;
         interruptibleSource.PlayScheduled(now);
         interruptibleSource.SetScheduledEndTime(now + duration);
+    }
+
+    public void PlaySFXAtPosition(AudioClip clip, Vector3 position, float volume = 1f)
+    {
+        if (clip == null) return;
+
+        GameObject tempAudio = new GameObject("Temp3DAudio");
+        tempAudio.transform.position = position;
+
+        AudioSource source = tempAudio.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.volume = volume;
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = 2f;
+        source.maxDistance = 30f;
+
+        source.Play();
+        Destroy(tempAudio, clip.length);
+    }
+
+    public void PlaySFXAttached(AudioClip clip, Transform target, float volume = 1f)
+    {
+        if (clip == null || target == null) return;
+
+        GameObject tempAudio = new GameObject("Temp3DAudio");
+        tempAudio.transform.SetParent(target);
+        tempAudio.transform.localPosition = Vector3.zero;
+
+        AudioSource source = tempAudio.AddComponent<AudioSource>();
+        source.clip = clip;
+        source.volume = volume;
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Logarithmic;
+        source.minDistance = 2f;
+        source.maxDistance = 30f;
+
+        source.Play();
+        Destroy(tempAudio, clip.length);
     }
 }
