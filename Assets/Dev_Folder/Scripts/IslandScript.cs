@@ -151,9 +151,13 @@ public class IslandScript : MonoBehaviour
 
             if (playerControllerScript != null  && collision.GetContact(0).normal.y < -0.5f)
             {
-
                 if (isGoalIsland)
                 {
+                    if (GameManager.instance.indexOfCurrentGoalPos == GameManager.instance.goalPos.Length - 1)
+                    {
+                        GameManager.instance.WinGame();
+                        return;
+                    }
                     NewGoalSetup();
                 }
 

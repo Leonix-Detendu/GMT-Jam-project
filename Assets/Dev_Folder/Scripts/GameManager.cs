@@ -1,19 +1,28 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Cinemachine;
 
 public class GameManager : MonoBehaviour
 {
+    public float RemainingTime => remainingTime;
+
+    public float startingTime;
+    private float remainingTime;
+    public float addingTime;
+    private bool isTimerRunning;
+    public bool isGameOver;
+
+    [SerializeField] private GameObject canva;
+    private UIManager UImanager;
 
     [HideInInspector] public static GameManager instance;
 
     public Vector3[] startingIslandsPos;
     public Vector3 startingPlayerPos;
 
-    public Vector2[] xZGoalPos;
-    private Vector2 currentXZGoalPos;
+    public GameObject[] goalPos;
+    [HideInInspector] public int indexOfCurrentGoalPos;
 
-    [SerializeField] private float elevationStep;
-    private float elevationValue;
     [SerializeField] private float nextGoalMoveSpeed;
 
     [SerializeField] private GameObject[] flyingIslands;
@@ -22,12 +31,22 @@ public class GameManager : MonoBehaviour
     [HideInInspector] public float deathHeightThreshold;
     [SerializeField] private float deathThresholdOffset;
 
-    private bool gameIsPaused;
+    public bool gameIsPaused { get; private set; }
+    public bool IsInputBlocked => isGameOver || gameIsPaused;
 
     [HideInInspector] public bool isSettingUpNewGoal;
 
+    [SerializeField] private CinemachineCamera baseCamera;
+    [SerializeField] private CinemachineInputAxisController cameraInputController;
+
     private void Awake()
     {
+        UImanager = canva.GetComponent<UIManager>();
+
+        isGameOver = false;
+
+        cameraInputController = baseCamera.GetComponent<CinemachineInputAxisController>();
+
         if (instance != null && instance != this)
         {
             Destroy(gameObject);
@@ -44,14 +63,38 @@ public class GameManager : MonoBehaviour
             flyingIslands[i].GetComponent<IslandScript>().SyncInitialPosition(startingIslandsPos[i]);
         }
 
-        elevationValue = elevationStep;
+        goalPos[0].transform.position = flyingIslands[2].transform.position;
 
         RecalculateDeathHeightThreshold();
+
+        indexOfCurrentGoalPos = 0;
+
+        remainingTime = startingTime;
+
+        isTimerRunning = true;
+    }
+
+
+    private void Update()
+    {
+        if (isTimerRunning) remainingTime -= Time.deltaTime;
+
+        if (remainingTime < 0)
+        {
+            LooseGame();
+        }
+
+        if (!isGameOver && ((Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame) || (Cursor.lockState == CursorLockMode.None && !gameIsPaused)))
+        {
+            PauseGame();
+        }
     }
 
     public void MoveNewGoalIslandToNextPos()
     {
         AudioManager.instance.PlaySFX(AudioManager.instance.rewardClip);
+
+        remainingTime += addingTime;
 
         foreach (GameObject island in flyingIslands)
         {
@@ -70,28 +113,7 @@ public class GameManager : MonoBehaviour
 
                 islandScript.securityCollider.enabled = false;
 
-                int indexOfNextPos = Random.Range(0, xZGoalPos.Length);
-
-                Vector2 nextXZGoalPos = xZGoalPos[indexOfNextPos];
-
-                if (xZGoalPos.Length > 1)
-                {
-                    while (nextXZGoalPos == currentXZGoalPos)
-                    {
-                        indexOfNextPos = Random.Range(0, xZGoalPos.Length);
-                        nextXZGoalPos = xZGoalPos[indexOfNextPos];
-                    }
-                }
-
-                Vector3 nextGoalPos = new Vector3(nextXZGoalPos.x, 0f, nextXZGoalPos.y) + Vector3.up * elevationValue;
-
-                islandScript.direction = (nextGoalPos - islandScript.currentPos).normalized;
-                islandScript.range = (nextGoalPos - islandScript.currentPos).magnitude;
-                islandScript.moveSpeed = nextGoalMoveSpeed;
-
-
-                elevationValue += elevationStep;
-                currentXZGoalPos = nextXZGoalPos;
+                NextGoalPos(islandScript);
 
                 break;
             }
@@ -133,19 +155,87 @@ public class GameManager : MonoBehaviour
 
     public void OnPause(InputValue value)
     {
+        if (isGameOver) return;
+
         if (value.isPressed)
         {
             if (!gameIsPaused)
             {
-                gameIsPaused = true;
-                Time.timeScale = 0f;
+                PauseGame();
             }
             else
             {
-                gameIsPaused = false;
-                Time.timeScale = 1f;
+                ResumeGame();
             }
         }
     }
 
+    private void NextGoalPos(IslandScript islandScript)
+    {
+        indexOfCurrentGoalPos++;
+        
+        Vector3 nextGoalPos = goalPos[indexOfCurrentGoalPos].transform.position;
+
+        islandScript.direction = (nextGoalPos - islandScript.currentPos).normalized;
+        islandScript.range = (nextGoalPos - islandScript.currentPos).magnitude;
+        islandScript.moveSpeed = nextGoalMoveSpeed;
+
+    }
+
+    private void LooseGame()
+    {
+        SetGameOver();
+        UImanager.crosshair.SetActive(false);
+        UImanager.victoryDisplay.SetActive(false);
+        UImanager.defeatDisplay.SetActive(true);
+    }
+
+    public void WinGame()
+    {
+        SetGameOver();
+        UImanager.crosshair.SetActive(false);
+        UImanager.ShowVictory(remainingTime);
+    }
+
+    public void SetGameOver()
+    {
+
+        if (isGameOver) return;
+        isGameOver = true;
+        isTimerRunning = false;
+
+        cameraInputController.enabled = false;
+
+        if (baseCamera != null) baseCamera.Priority = 20;
+
+        Time.timeScale = 0f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    public void PauseGame()
+    {
+        gameIsPaused = true;
+        Time.timeScale = 0f;
+
+        if (cameraInputController != null) cameraInputController.enabled = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        UImanager.pauseDisplay.SetActive(true);
+        UImanager.crosshair.SetActive(false);
+    }
+
+    public void ResumeGame()
+    {
+        gameIsPaused = false;
+        Time.timeScale = 1f;
+
+        if (cameraInputController != null) cameraInputController.enabled = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        UImanager.pauseDisplay.SetActive(false);
+        UImanager.crosshair.SetActive(true);
+    }
 }

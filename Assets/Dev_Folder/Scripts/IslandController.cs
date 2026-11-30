@@ -25,6 +25,9 @@ public class IslandController : MonoBehaviour
 
     public void OnFocusIsland(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (value.isPressed && !bowControllerScript.isChargingBow)
         {
             Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -61,6 +64,9 @@ public class IslandController : MonoBehaviour
 
     public void OnRecallIsland(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (focusedIsland != null && focusedIslandScript.isBackable)
         {
             focusedIslandScript.shouldMoveBack = true;
@@ -69,11 +75,17 @@ public class IslandController : MonoBehaviour
 
     public void OnRotateIsland(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         rotateInput = value.Get<float>();
     }
 
     private void Update()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (isFocusingIsland)
         {
             defaultCamera.enabled = false;
@@ -86,6 +98,9 @@ public class IslandController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (focusedIsland != null && focusedIslandScript.isRotatable)
         {
             focusedIslandScript.RotateIsland(rotateInput);
@@ -101,7 +116,6 @@ public class IslandController : MonoBehaviour
     {
         if (targetIsland == null) return;
 
-        // Direction horizontale uniquement (y = 0) pour que le personnage reste bien droit
         Vector3 flatDir = targetIsland.position - transform.position;
         flatDir.y = 0f;
 

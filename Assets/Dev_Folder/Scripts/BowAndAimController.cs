@@ -60,6 +60,8 @@ public class BowAndAimController : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
 
         if (isAiming)
         {
@@ -102,6 +104,9 @@ public class BowAndAimController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (canReleaseArrow && shouldReleaseArrow)
         {
             ShootArrow();
@@ -114,6 +119,8 @@ public class BowAndAimController : MonoBehaviour
 
     public void OnFire(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
 
         if (value.isPressed && !playerControllerScript.isFlying && !playerControllerScript.isLoadingTakeOff && !playerControllerScript.isLoadingTakeOff)
         {
@@ -142,6 +149,9 @@ public class BowAndAimController : MonoBehaviour
 
     public void OnLook(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         lookInput = value.Get<Vector2>();
     }
 

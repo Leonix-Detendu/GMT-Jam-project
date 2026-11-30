@@ -110,11 +110,17 @@ public class PlayerController : MonoBehaviour
 
     public void OnMove(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (!GameManager.instance.isSettingUpNewGoal) moveInput = value.Get<Vector2>();
     }
 
     public void OnSpace(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (!islandControllerScript.isFocusingIsland && !GameManager.instance.isSettingUpNewGoal)
         {
 
@@ -138,6 +144,8 @@ public class PlayerController : MonoBehaviour
 
     public void OnGlide(InputValue value)
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
 
         if (value.isPressed && !isGrounded && !GameManager.instance.isSettingUpNewGoal)
         {
@@ -152,11 +160,16 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
         Animation();
     }
 
     private void FixedUpdate()
     {
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+            return;
+
         if (GameManager.instance.isSettingUpNewGoal)
         {
 

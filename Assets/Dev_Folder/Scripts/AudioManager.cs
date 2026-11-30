@@ -7,16 +7,20 @@ public class AudioManager : MonoBehaviour
     [Header("Sources")]
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource sfxSource;
-    [SerializeField] private AudioSource interruptibleSource; // Nouveau canal dédié
+    [SerializeField] private AudioSource interruptibleSource;
 
-    [Header("Clips - Player and bow")]
+    [Header("MainMenu & UI")]
+    public AudioClip mainMenuMusic;
+    public AudioClip UISound;
+
+    [Header("Player and bow")]
     public AudioClip jumpClip;
     public AudioClip takeOffClip;
     public AudioClip bowChargeClip;
     public AudioClip bowReleaseClip;
     public AudioClip arrowHitClip;
 
-    [Header("Clips - Islands and ambiance")]
+    [Header("Islands and ambiance")]
     public AudioClip islandFocusClip;
     public AudioClip islandRecallClip;
     public AudioClip backgroundMusic;
@@ -33,6 +37,12 @@ public class AudioManager : MonoBehaviour
         if (backgroundMusic != null && musicSource != null)
         {
             musicSource.clip = backgroundMusic;
+            musicSource.loop = true;
+            musicSource.Play();
+        }
+        else if (mainMenuMusic != null && musicSource != null)
+        {
+            musicSource.clip = mainMenuMusic;
             musicSource.loop = true;
             musicSource.Play();
         }
