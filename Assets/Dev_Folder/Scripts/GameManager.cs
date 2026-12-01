@@ -39,6 +39,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private CinemachineCamera baseCamera;
     [SerializeField] private CinemachineInputAxisController cameraInputController;
 
+    private bool shouldPlayGameOverSound = true;
+
     private void Awake()
     {
         UImanager = canva.GetComponent<UIManager>();
@@ -82,6 +84,12 @@ public class GameManager : MonoBehaviour
         if (remainingTime < 0)
         {
             LooseGame();
+            if (shouldPlayGameOverSound)
+            {
+                AudioManager.instance.PlaySFX(AudioManager.instance.gameOverClip, 0.15f);
+                shouldPlayGameOverSound = false;
+            }
+
         }
 
         if (!isGameOver && (Cursor.lockState == CursorLockMode.None && !gameIsPaused))
@@ -185,7 +193,6 @@ public class GameManager : MonoBehaviour
     private void LooseGame()
     {
         SetGameOver();
-        AudioManager.instance.PlaySFX(AudioManager.instance.gameOverClip);
         UImanager.crosshair.SetActive(false);
         UImanager.victoryDisplay.SetActive(false);
         UImanager.defeatDisplay.SetActive(true);
