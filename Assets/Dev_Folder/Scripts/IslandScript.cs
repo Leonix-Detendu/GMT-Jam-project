@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using TMPro;
 using UnityEngine;
 
@@ -29,6 +30,9 @@ public class IslandScript : MonoBehaviour
     [HideInInspector] public Vector3 currentPos;
     [HideInInspector] public Vector3 previousPos;
     [HideInInspector] public Vector3 targetPos;
+    private Vector3 currentFramePos;
+    private Vector3 nextFramePos;
+    [HideInInspector] public Vector3 movement;
 
     [SerializeField] private float baseMoveSpeed;
     [HideInInspector] public float moveSpeed;
@@ -51,6 +55,10 @@ public class IslandScript : MonoBehaviour
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
+
+        currentFramePos = rb.position;
+        nextFramePos = rb.position;
+        movement = Vector3.zero;
 
         Transform directionalArrowsTransform = transform.Find("Directional Arrows");
         
@@ -135,6 +143,10 @@ public class IslandScript : MonoBehaviour
         targetPos = currentPos + direction * range;
         rb.MovePosition(Vector3.MoveTowards(rb.position, targetPos, moveSpeed * Time.fixedDeltaTime));
         MakeDirArrowsDisappear();
+
+        nextFramePos = direction * moveSpeed * Time.fixedDeltaTime;
+        movement = (nextFramePos - currentFramePos) / Time.fixedDeltaTime;
+        currentFramePos = nextFramePos;
 
         if ((rb.position - targetPos).sqrMagnitude <= 0.01f)
         {
@@ -234,6 +246,10 @@ public class IslandScript : MonoBehaviour
     public void StopMoving()
     {
         currentPos = rb.position;
+        currentFramePos = rb.position;
+        nextFramePos = rb.position;
+        movement = Vector3.zero;
+
         isMoving = false;
 
         if (isControllable)
