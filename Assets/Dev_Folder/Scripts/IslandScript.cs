@@ -1,92 +1,76 @@
-using System.Linq.Expressions;
-using System.Runtime.CompilerServices;
-using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// Controls floating island movement, rotation, and state transitions when the player lands on it.
+/// </summary>
 public class IslandScript : MonoBehaviour
 {
+    [Header("Island References")]
     public GameObject[] physicObjects;
     [HideInInspector] public Collider[] physicColliders;
-
     public Collider securityCollider;
-
-    private GameObject directionalArrows;
-    [HideInInspector] public bool isMoving;
-    [HideInInspector] public bool shouldMoveBack;
-
+    public GameObject respawnPoint;
     [SerializeField] private GameObject[] flyingIslands;
+    [SerializeField] private GameObject lightColumn;
 
+    [Header("Island State")]
     [SerializeField] private bool startingIsland;
-
     [SerializeField] private IslandScript sisterIslandScript;
-
     public bool isGoalIsland;
     [HideInInspector] public bool isMovingTowardGoal;
-
     [HideInInspector] public bool lastIslandWherePWasStanding;
 
-    [HideInInspector] public Vector3 direction;
-
-    [HideInInspector] public Vector3 currentPos;
-    [HideInInspector] public Vector3 previousPos;
-    [HideInInspector] public Vector3 targetPos;
-    private Vector3 currentFramePos;
-    private Vector3 nextFramePos;
-    [HideInInspector] public Vector3 movement;
-
+    [Header("Movement Settings")]
     [SerializeField] private float baseMoveSpeed;
-    [HideInInspector] public float moveSpeed;
-
     [SerializeField] private float baseRange;
-    [HideInInspector] public float range;
-
     [SerializeField] private float rotateSpeed;
 
+    [HideInInspector] public float moveSpeed;
+    [HideInInspector] public float range;
+    [HideInInspector] public bool isMoving;
+    [HideInInspector] public bool shouldMoveBack;
     [HideInInspector] public bool isControllable;
     [HideInInspector] public bool isBackable;
     [HideInInspector] public bool isRotatable;
 
-    public GameObject respawnPoint;
-
+    [HideInInspector] public Vector3 direction;
+    [HideInInspector] public Vector3 currentPos;
+    [HideInInspector] public Vector3 previousPos;
+    [HideInInspector] public Vector3 targetPos;
     [HideInInspector] public Rigidbody rb;
 
-    [SerializeField] private GameObject lightColumn;
+    // Exposed velocity in m/s so the player can inherit platform momentum
+    public Vector3 CurrentVelocity { get; private set; }
+
+    private GameObject directionalArrows;
 
     private void Start()
     {
         rb = GetComponent<Rigidbody>();
+        CurrentVelocity = Vector3.zero;
 
-        currentFramePos = rb.position;
-        nextFramePos = rb.position;
-        movement = Vector3.zero;
-
-        Transform directionalArrowsTransform = transform.Find("Directional Arrows");
-        
-        directionalArrows = directionalArrowsTransform.gameObject;
+        directionalArrows = transform.Find("Directional Arrows").gameObject;
+        securityCollider = transform.Find("Security Collider").GetComponent<BoxCollider>();
 
         moveSpeed = baseMoveSpeed;
-
         range = baseRange;
 
         isControllable = true;
-
         isRotatable = true;
-
         isBackable = false;
 
-        foreach(GameObject island in flyingIslands)
+        // Link this island to the other movable non-goal island
+        foreach (GameObject island in flyingIslands)
         {
             IslandScript islandScript = island.GetComponent<IslandScript>();
-            if (islandScript != null)
+            if (islandScript != null && !islandScript.isGoalIsland && islandScript != this)
             {
-                if (!islandScript.isGoalIsland && islandScript != this)
-                {
-                    sisterIslandScript = islandScript;
-                    break;
-                }
+                sisterIslandScript = islandScript;
+                break;
             }
         }
 
+        // Snap island to its initial level position defined in GameManager
         for (int i = 0; i < flyingIslands.Length; i++)
         {
             if (flyingIslands[i] == gameObject)
@@ -104,21 +88,18 @@ public class IslandScript : MonoBehaviour
 
         if (startingIsland)
         {
-            MakeDirArrowsDisappear();
             isControllable = false;
             lastIslandWherePWasStanding = true;
+            MakeDirArrowsDisappear();
         }
 
-        securityCollider = transform.Find("Security Collider").GetComponent<BoxCollider>();
-
         physicColliders = new Collider[physicObjects.Length];
-        for ( int i = 0; i < physicObjects.Length; i++)
+        for (int i = 0; i < physicObjects.Length; i++)
         {
             physicColliders[i] = physicObjects[i].GetComponent<Collider>();
         }
 
         lightColumn.SetActive(isGoalIsland);
-    
     }
 
     private void FixedUpdate()
@@ -134,21 +115,21 @@ public class IslandScript : MonoBehaviour
         {
             MovingToTargetPos();
         }
-
     }
 
+    // Moves the island toward its target position using Rigidbody physics
     private void MovingToTargetPos()
     {
         isRotatable = false;
-        targetPos = currentPos + direction * range;
-        rb.MovePosition(Vector3.MoveTowards(rb.position, targetPos, moveSpeed * Time.fixedDeltaTime));
         MakeDirArrowsDisappear();
 
-        nextFramePos = direction * moveSpeed * Time.fixedDeltaTime;
-        movement = (nextFramePos - currentFramePos) / Time.fixedDeltaTime;
-        currentFramePos = nextFramePos;
+        targetPos = currentPos + direction * range;
+        Vector3 nextPos = Vector3.MoveTowards(rb.position, targetPos, moveSpeed * Time.fixedDeltaTime);
 
-        if ((rb.position - targetPos).sqrMagnitude <= 0.01f)
+        CurrentVelocity = (nextPos - rb.position) / Time.fixedDeltaTime;
+        rb.MovePosition(nextPos);
+
+        if ((nextPos - targetPos).sqrMagnitude <= 0.01f)
         {
             StopMoving();
         }
@@ -156,53 +137,46 @@ public class IslandScript : MonoBehaviour
 
     public void RotateIsland(float rotateInput)
     {
-        Quaternion deltaRotation = Quaternion.Euler(0f, - rotateInput * rotateSpeed * Time.fixedDeltaTime, 0f);
+        Quaternion deltaRotation = Quaternion.Euler(0f, -rotateInput * rotateSpeed * Time.fixedDeltaTime, 0f);
         rb.MoveRotation(rb.rotation * deltaRotation);
     }
 
+    // Transfers control to the sister island when the player lands on top of this island
     private void OnCollisionEnter(Collision collision)
     {
-        if (collision.gameObject.CompareTag("Player"))
+        if (!collision.gameObject.CompareTag("Player")) return;
+
+        PlayerController playerController = collision.gameObject.GetComponent<PlayerController>();
+        if (playerController != null && collision.GetContact(0).normal.y < -0.5f)
         {
-            PlayerController playerControllerScript = collision.gameObject.GetComponent<PlayerController>();
-
-            if (playerControllerScript != null  && collision.GetContact(0).normal.y < -0.5f)
+            if (isGoalIsland)
             {
-                if (isGoalIsland)
+                if (GameManager.instance.indexOfCurrentGoalPos == GameManager.instance.goalPos.Length - 1)
                 {
-                    if (GameManager.instance.indexOfCurrentGoalPos == GameManager.instance.goalPos.Length - 1)
-                    {
-                        GameManager.instance.WinGame();
-                        return;
-                    }
-                    NewGoalSetup();
+                    GameManager.instance.WinGame();
+                    return;
                 }
-
-                lastIslandWherePWasStanding = true;
-                sisterIslandScript.lastIslandWherePWasStanding = false;
-
-                isControllable = false;
-                sisterIslandScript.isControllable = true;
-
-                MakeDirArrowsDisappear();
-                sisterIslandScript.MakeDirArrowsReappear();
-
-                currentPos = rb.position; 
-                previousPos = rb.position; 
+                NewGoalSetup();
             }
+
+            lastIslandWherePWasStanding = true;
+            sisterIslandScript.lastIslandWherePWasStanding = false;
+
+            isControllable = false;
+            sisterIslandScript.isControllable = true;
+
+            MakeDirArrowsDisappear();
+            sisterIslandScript.MakeDirArrowsReappear();
+
+            currentPos = rb.position;
+            previousPos = rb.position;
         }
     }
 
-    public void MakeDirArrowsReappear()
-    {
-        directionalArrows.SetActive(true);
-    }
+    public void MakeDirArrowsReappear() => directionalArrows.SetActive(true);
+    public void MakeDirArrowsDisappear() => directionalArrows.SetActive(false);
 
-    public void MakeDirArrowsDisappear()
-    {
-        directionalArrows.SetActive(false);
-    }
-
+    // Reassigns island roles when a goal is reached and triggers the next goal setup
     private void NewGoalSetup()
     {
         IslandScript jumpedFrom = null;
@@ -241,24 +215,23 @@ public class IslandScript : MonoBehaviour
         currentPos = startPos;
         previousPos = startPos;
         targetPos = startPos;
+        CurrentVelocity = Vector3.zero;
     }
 
+    // Resets movement flags and re-enables colliders once the destination is reached
     public void StopMoving()
     {
         currentPos = rb.position;
-        currentFramePos = rb.position;
-        nextFramePos = rb.position;
-        movement = Vector3.zero;
+        CurrentVelocity = Vector3.zero;
 
         isMoving = false;
+        shouldMoveBack = false;
+        isRotatable = true;
 
         if (isControllable)
         {
             MakeDirArrowsReappear();
         }
-
-        shouldMoveBack = false;
-        isRotatable = true;
 
         isMovingTowardGoal = false;
         GameManager.instance.isSettingUpNewGoal = false;
@@ -267,9 +240,9 @@ public class IslandScript : MonoBehaviour
         range = baseRange;
         GameManager.instance.RecalculateDeathHeightThreshold();
 
-        foreach(Collider collider in physicColliders)
+        foreach (Collider col in physicColliders)
         {
-            collider.enabled = true;
+            col.enabled = true;
         }
 
         securityCollider.enabled = true;

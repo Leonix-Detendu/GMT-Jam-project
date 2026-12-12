@@ -1,101 +1,100 @@
 using System.Collections;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Unity.Cinemachine;
-using System.Runtime.CompilerServices;
-using Unity.VisualScripting;
 
+/// <summary>
+/// Handles third-person character movement, jumping, charged flight, gliding,
+/// and relative velocity on moving islands.
+/// </summary>
 public class PlayerController : MonoBehaviour
 {
+    [Header("Ground Movement")]
     [SerializeField] private float gravity;
-
-    private Vector2 moveInput;
-    private bool isMovingDiagonaly;
-    private bool wasMovingDiagonaly;
-    [SerializeField] private float diagonalReleaseBuffer;
-    private float movingStraightDelay;
-
     [SerializeField] private float targetMoveSpeed;
     [SerializeField] private float groundAccelFactor;
     [SerializeField] private float airAccelFactor;
-
     [SerializeField] private float jumpForce;
-    private bool hasJumped;
-    private bool isJumping;
-
     [SerializeField] private float rotationSpeed;
+    [SerializeField] private float diagonalReleaseBuffer;
 
-    [HideInInspector] public bool isGrounded;
-    private bool forceFalseGrounded;
-    private bool wasGrounded;
-    private Vector3 initGroundCheckLocalPos;
-    private CapsuleCollider capsuleCollider;
+    [Header("Ground Detection")]
     [SerializeField] private float groundCheckRadius;
-    private Transform groundCheck;
     [SerializeField] private LayerMask groundLayer;
-    [SerializeField] private float margeAngleForGrounded;
 
-    private bool startLoadingTakeOff;
+    [Header("Take-Off & Flight")]
     [SerializeField] private float freezePlayerDelay;
-    [HideInInspector] public bool isLoadingTakeOff;
-    [SerializeField] private float takeOffChargeRate;
     [SerializeField] private float loadingTakeOffDelay;
-    
-    private float holdingTime = 0f;
-    [HideInInspector] public bool isFlying;
-
+    [SerializeField] private float takeOffChargeRate;
     [SerializeField] private float initFlightDuration;
-    private float flightDuration;
     [SerializeField] private float flightDurationIncreaseRate;
     [SerializeField] private float maxFlightDuration;
+    [SerializeField] private float flightSpeed;
     public float minFlyingAngle;
     public float maxFlyingAngle;
 
-    private Vector3 flightDirection;
-
-    [SerializeField] private float flightSpeed;
-
-    [HideInInspector] public bool isGliding;
+    [Header("Gliding")]
     [SerializeField] private float glidingAccelFactor;
     public float glidingFallSpeed;
 
+    [Header("References")]
+    [SerializeField] private GameObject[] islands;
+    public Animator animator;
+
+    [HideInInspector] public bool isGrounded;
+    [HideInInspector] public bool isLoadingTakeOff;
+    [HideInInspector] public bool isFlying;
+    [HideInInspector] public bool isGliding;
+
+    private Vector2 moveInput;
+    private bool isMovingDiagonally;
+    private bool wasMovingDiagonally;
+    private float movingStraightDelay;
+
+    private bool isJumping;
+    private bool forceFalseGrounded;
+    private bool wasGrounded;
+
+    private Transform groundCheck;
+    private Vector3 initGroundCheckLocalPos;
+    private CapsuleCollider capsuleCollider;
+
+    private bool startLoadingTakeOff;
+    private float holdingTime;
+    private float flightDuration;
+    private Vector3 flightDirection;
+
     private CinemachineInputAxisController standartCamInputController;
     private CinemachineOrbitalFollow standartOrbitCam;
-
     private IslandController islandControllerScript;
-
+    private BowAndAimController aimControllerScript;
     private Camera mainCamera;
-
     private Rigidbody rb;
 
-    private BowAndAimController aimControllerScript;
-
-    [SerializeField] private GameObject[] islands;
     private IslandScript[] islandsScripts;
-
-    private IslandScript currentIslandScript;
-    private Vector3 currentIslandSpeed;
-
-    public Animator animator;
+    private IslandScript currentIsland;
 
     private bool shouldPlayMaxLoadSFX = true;
     private bool shouldPlayWalkingSFX = true;
     private bool shouldPlayFlyingSFX = true;
 
-    void Start()
+    private void Start()
     {
         rb = GetComponent<Rigidbody>();
         rb.useGravity = false;
-
-        groundCheck = transform.Find("GroundCheck");
-        mainCamera = Camera.main;
-        flightDuration = initFlightDuration;
-
         rb.MovePosition(GameManager.instance.startingPlayerPos);
 
-        aimControllerScript = GetComponent<BowAndAimController>();
+        mainCamera = Camera.main;
+        flightDuration = initFlightDuration;
         Cursor.lockState = CursorLockMode.Locked;
+
+        aimControllerScript = GetComponent<BowAndAimController>();
         islandControllerScript = GetComponent<IslandController>();
+        capsuleCollider = GetComponent<CapsuleCollider>();
+
+        groundCheck = transform.Find("GroundCheck");
+        initGroundCheckLocalPos = groundCheck.localPosition;
+        animator = transform.Find("Character Model").GetComponent<Animator>();
 
         islandsScripts = new IslandScript[islands.Length];
         for (int i = 0; i < islands.Length; i++)
@@ -105,158 +104,110 @@ public class PlayerController : MonoBehaviour
 
         standartCamInputController = aimControllerScript.standartCamera.GetComponent<CinemachineInputAxisController>();
         standartOrbitCam = aimControllerScript.standartCamera.GetComponent<CinemachineOrbitalFollow>();
-
-        groundCheck = transform.Find("GroundCheck");
-        initGroundCheckLocalPos = groundCheck.localPosition;
-        capsuleCollider = GetComponent<CapsuleCollider>();
-
-        animator = transform.Find("Character Model").GetComponent<Animator>();
     }
+
+    #region Input System Callbacks
 
     public void OnMove(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked) return;
 
-        if (!GameManager.instance.isSettingUpNewGoal) moveInput = value.Get<Vector2>();
+        if (!GameManager.instance.isSettingUpNewGoal)
+        {
+            moveInput = value.Get<Vector2>();
+        }
     }
 
     public void OnSpace(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked) return;
+        if (islandControllerScript.isFocusingIsland || GameManager.instance.isSettingUpNewGoal) return;
 
-        if (!islandControllerScript.isFocusingIsland && !GameManager.instance.isSettingUpNewGoal)
+        if (value.isPressed && !aimControllerScript.isAiming)
         {
-
-            if (value.isPressed && !aimControllerScript.isAiming)
+            if (isGrounded && !isFlying)
             {
-                if (isGrounded && !isFlying)
-                {
-                    startLoadingTakeOff = true;
-                }
+                startLoadingTakeOff = true;
+            }
+        }
+        else
+        {
+            if (startLoadingTakeOff && isGrounded)
+            {
+                JumpOrTakeOff();
             }
 
-            else
-            {
-                if (startLoadingTakeOff && isGrounded) JumpOrTakeOff();
-                startLoadingTakeOff = false;
-                isLoadingTakeOff = false;
-                holdingTime = 0f;
-            }
+            startLoadingTakeOff = false;
+            isLoadingTakeOff = false;
+            holdingTime = 0f;
         }
     }
 
     public void OnGlide(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked) return;
 
-        if (value.isPressed && !isGrounded && !GameManager.instance.isSettingUpNewGoal)
-        {
-            isGliding = true;
-        }
-        else
-        {
-            isGliding = false;
-        }
-
+        isGliding = value.isPressed && !isGrounded && !GameManager.instance.isSettingUpNewGoal;
     }
+
+    #endregion
 
     private void Update()
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
-        Animation();
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked) return;
+
+        UpdateAnimations();
     }
 
     private void FixedUpdate()
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (GameManager.instance != null && GameManager.instance.IsInputBlocked) return;
 
+        // Lock player controls and orient camera toward the next goal island during transitions
         if (GameManager.instance.isSettingUpNewGoal)
         {
-
-            rb.linearVelocity = Vector3.zero;
-            moveInput = Vector2.zero;
-            startLoadingTakeOff = false;
-            isLoadingTakeOff = false;
-            isGliding = false;
-            isJumping = false;
-            holdingTime = 0f;
-
-            aimControllerScript.aimCamera.Priority = 5;
-            aimControllerScript.flyingCamera.Priority = 5;
-
-            if (standartCamInputController != null) standartCamInputController.enabled = false;
-
-            foreach (IslandScript islandScript in islandsScripts)
-            {
-                if (islandScript != null && islandScript.isMovingTowardGoal)
-                {
-                    Vector3 dirToIsland = islandScript.transform.position - transform.position;
-                    Vector3 flatDir = new Vector3(dirToIsland.x, 0f, dirToIsland.z);
-
-                    if (flatDir.sqrMagnitude > 0.001f && standartOrbitCam != null)
-                    {
-                        float targetYaw = Quaternion.LookRotation(flatDir).eulerAngles.y;
-
-                        standartOrbitCam.HorizontalAxis.Value = Mathf.LerpAngle(standartOrbitCam.HorizontalAxis.Value, targetYaw, 5f * Time.fixedDeltaTime);
-
-                        float rawPitch = -Mathf.Atan2(dirToIsland.y, flatDir.magnitude) * Mathf.Rad2Deg;
-                        float targetPitch = Mathf.Clamp(rawPitch, standartOrbitCam.VerticalAxis.Range.x, standartOrbitCam.VerticalAxis.Range.y);
-
-                        standartOrbitCam.VerticalAxis.Value = Mathf.Lerp(standartOrbitCam.VerticalAxis.Value, targetPitch, 5f * Time.fixedDeltaTime);
-                    }
-                    break;
-                }
-            }
-
+            HandleGoalCameraFocus();
             return;
         }
 
-        else if (standartCamInputController != null && !standartCamInputController.enabled)
+        if (standartCamInputController != null && !standartCamInputController.enabled)
         {
             standartCamInputController.enabled = true;
         }
 
-        groundCheck.localPosition = (isGliding || isFlying) ? new Vector3(0f, 0f, capsuleCollider.radius) : initGroundCheckLocalPos;
+        // Shift ground check forward when horizontal posture is active during flight/gliding
+        groundCheck.localPosition = (isGliding || isFlying)
+            ? new Vector3(0f, 0f, capsuleCollider.radius)
+            : initGroundCheckLocalPos;
 
         isGrounded = Physics.CheckSphere(groundCheck.position, groundCheckRadius, groundLayer, QueryTriggerInteraction.Ignore);
-
         if (forceFalseGrounded) isGrounded = false;
 
-        Vector3 moveDirection = MoveDirectionCalculation();
+        Vector3 moveDirection = CalculateMoveDirection();
 
         if ((startLoadingTakeOff || isLoadingTakeOff) && isGrounded)
         {
             LoadingTakeOff();
         }
 
+        // State-driven locomotion
         if (isLoadingTakeOff)
         {
             rb.linearVelocity = Vector3.zero;
             aimControllerScript.Aiming();
         }
-
         else if (isFlying)
         {
             FlyingMovements();
         }
-
         else if (!startLoadingTakeOff)
         {
             if (!isGrounded)
             {
                 if (isGliding)
-                {
-                    Gliding(moveDirection);
-                }
+                    Gliding();
                 else
-                {
                     UprightRotation(false);
-                }
             }
             else if (isGliding)
             {
@@ -274,7 +225,7 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        IfMovingDiagonaly();
+        UpdateDiagonalReleaseBuffer();
 
         if (rb.position.y <= GameManager.instance.deathHeightThreshold)
         {
@@ -283,13 +234,12 @@ public class PlayerController : MonoBehaviour
 
         rb.AddForce(gravity * Vector3.down, ForceMode.Acceleration);
 
-        if (hasJumped = rb.linearVelocity.y > 0f)
+        // Track jump apex to re-enable ground detection on descent
+        if (rb.linearVelocity.y > 0f)
         {
             isJumping = true;
-            hasJumped = false;
         }
-
-        if (isJumping && rb.linearVelocity.y <= 0f)
+        else if (isJumping)
         {
             isJumping = false;
             forceFalseGrounded = false;
@@ -299,13 +249,68 @@ public class PlayerController : MonoBehaviour
         {
             rb.linearVelocity = Vector3.zero;
         }
+
         if (isGrounded && !wasGrounded)
         {
-            AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0.8f, 1.4f); 
+            AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0.8f, 1.4f);
         }
+
         wasGrounded = isGrounded;
     }
 
+    // Smoothly rotates the orbital camera toward the moving goal island
+    private void HandleGoalCameraFocus()
+    {
+        rb.linearVelocity = Vector3.zero;
+        moveInput = Vector2.zero;
+        startLoadingTakeOff = false;
+        isLoadingTakeOff = false;
+        isGliding = false;
+        isJumping = false;
+        holdingTime = 0f;
+
+        aimControllerScript.aimCamera.Priority = 5;
+        aimControllerScript.flyingCamera.Priority = 5;
+
+        if (standartCamInputController != null)
+        {
+            standartCamInputController.enabled = false;
+        }
+
+        foreach (IslandScript islandScript in islandsScripts)
+        {
+            if (islandScript != null && islandScript.isMovingTowardGoal)
+            {
+                Vector3 dirToIsland = islandScript.transform.position - transform.position;
+                Vector3 flatDir = new Vector3(dirToIsland.x, 0f, dirToIsland.z);
+
+                if (flatDir.sqrMagnitude > 0.001f && standartOrbitCam != null)
+                {
+                    float targetYaw = Quaternion.LookRotation(flatDir).eulerAngles.y;
+                    standartOrbitCam.HorizontalAxis.Value = Mathf.LerpAngle(
+                        standartOrbitCam.HorizontalAxis.Value,
+                        targetYaw,
+                        5f * Time.fixedDeltaTime
+                    );
+
+                    float rawPitch = -Mathf.Atan2(dirToIsland.y, flatDir.magnitude) * Mathf.Rad2Deg;
+                    float targetPitch = Mathf.Clamp(
+                        rawPitch,
+                        standartOrbitCam.VerticalAxis.Range.x,
+                        standartOrbitCam.VerticalAxis.Range.y
+                    );
+                    standartOrbitCam.VerticalAxis.Value = Mathf.Lerp(
+                        standartOrbitCam.VerticalAxis.Value,
+                        targetPitch,
+                        5f * Time.fixedDeltaTime
+                    );
+                }
+                break;
+            }
+        }
+    }
+
+    // Triggers a regular jump on tap or launches charged flight on hold
     private void JumpOrTakeOff()
     {
         if (isLoadingTakeOff)
@@ -313,26 +318,17 @@ public class PlayerController : MonoBehaviour
             forceFalseGrounded = true;
 
             Vector3 camForward = mainCamera.transform.forward;
-
-            if (camForward.y < Mathf.Sin(minFlyingAngle * Mathf.Deg2Rad))
-            {
-                camForward.y = Mathf.Sin(minFlyingAngle * Mathf.Deg2Rad);
-            }
-
-            if (camForward.y > Mathf.Sin(maxFlyingAngle * Mathf.Deg2Rad))
-            {
-                camForward.y = Mathf.Sin(maxFlyingAngle * Mathf.Deg2Rad);
-            }
+            float minY = Mathf.Sin(minFlyingAngle * Mathf.Deg2Rad);
+            float maxY = Mathf.Sin(maxFlyingAngle * Mathf.Deg2Rad);
+            camForward.y = Mathf.Clamp(camForward.y, minY, maxY);
 
             flightDirection = camForward.normalized;
             StartCoroutine(FlyingRoutine());
             AudioManager.instance.PlaySFXSegment(AudioManager.instance.takeOffClip, 0f, 0.7f);
         }
-
         else
         {
             rb.AddForce(jumpForce * Vector3.up, ForceMode.Impulse);
-            hasJumped = true;
             AudioManager.instance.PlaySFXSegment(AudioManager.instance.jumpClip, 0f, 0.45f);
             forceFalseGrounded = true;
         }
@@ -340,6 +336,7 @@ public class PlayerController : MonoBehaviour
         shouldPlayMaxLoadSFX = true;
     }
 
+    // Accumulates hold duration to charge flight time
     private void LoadingTakeOff()
     {
         holdingTime += Time.fixedDeltaTime;
@@ -358,55 +355,52 @@ public class PlayerController : MonoBehaviour
                 isLoadingTakeOff = true;
             }
 
-            isLoadingTakeOff = true;
-            flightDuration = Mathf.Min(flightDuration + flightDurationIncreaseRate * Time.fixedDeltaTime, maxFlightDuration);
+            flightDuration = Mathf.Min(
+                flightDuration + flightDurationIncreaseRate * Time.fixedDeltaTime,
+                maxFlightDuration
+            );
+
             if (flightDuration >= maxFlightDuration && shouldPlayMaxLoadSFX)
             {
-                AudioManager.instance.PlaySFXSegment(AudioManager.instance.fullChargedClip, 0.3f, AudioManager.instance.fullChargedClip.length);
+                AudioManager.instance.PlaySFXSegment(
+                    AudioManager.instance.fullChargedClip,
+                    0.3f,
+                    AudioManager.instance.fullChargedClip.length
+                );
                 shouldPlayMaxLoadSFX = false;
             }
         }
     }
 
-    IEnumerator FlyingRoutine()
+    // Manages flight camera priority, duration timer, and upright landing alignment
+    private IEnumerator FlyingRoutine()
     {
         isFlying = true;
-
         aimControllerScript.currentSwitchingCamRoutine = StartCoroutine(aimControllerScript.SwitchingCamRoutine(true));
-
         aimControllerScript.flyingCamera.Priority = 15;
 
         Quaternion startRot = Quaternion.LookRotation(flightDirection) * Quaternion.Euler(90f, 0f, 0f);
         rb.MoveRotation(startRot);
 
         float elapsedTime = 0f;
-
         while (elapsedTime < flightDuration)
         {
             elapsedTime += Time.deltaTime;
-
-            if (elapsedTime > 0.2f && isGrounded)
-            {
-                break;
-            }
-
+            if (elapsedTime > 0.2f && isGrounded) break;
             yield return null;
         }
 
         Vector3 flatLandingDir = new Vector3(flightDirection.x, 0f, flightDirection.z);
-
         if (flatLandingDir.sqrMagnitude < 0.001f)
         {
             flatLandingDir = Vector3.ProjectOnPlane(transform.up, Vector3.up);
         }
-
         flatLandingDir.Normalize();
 
         Quaternion landingRot = Quaternion.LookRotation(flatLandingDir);
         rb.MoveRotation(landingRot);
 
-        CinemachineOrbitalFollow orbitCam = aimControllerScript.standartCamera.GetComponent<CinemachineOrbitalFollow>();
-        orbitCam.HorizontalAxis.Value = landingRot.eulerAngles.y;
+        standartOrbitCam.HorizontalAxis.Value = landingRot.eulerAngles.y;
         aimControllerScript.standartCamera.PreviousStateIsValid = false;
 
         isFlying = false;
@@ -415,7 +409,8 @@ public class PlayerController : MonoBehaviour
         forceFalseGrounded = false;
     }
 
-    private Vector3 MoveDirectionCalculation()
+    // Projects movement input onto the camera's horizontal plane
+    private Vector3 CalculateMoveDirection()
     {
         Vector3 camForward = mainCamera.transform.forward;
         Vector3 camRight = mainCamera.transform.right;
@@ -423,30 +418,36 @@ public class PlayerController : MonoBehaviour
         camForward.y = 0f;
         camRight.y = 0f;
 
-        camForward.Normalize();
-        camRight.Normalize();
-
-        Vector3 moveDirection = ((camForward * moveInput.y) + (camRight * moveInput.x)).normalized;
-
-        return moveDirection;
+        return ((camForward.normalized * moveInput.y) + (camRight.normalized * moveInput.x)).normalized;
     }
 
+    // Applies smoothed acceleration relative to the current island's velocity
     private void BasicMovements(Vector3 moveDirection)
     {
+        Vector3 islandVelocity = currentIsland != null ? currentIsland.CurrentVelocity : Vector3.zero;
         Vector3 targetVelocity = moveDirection * targetMoveSpeed;
 
-        Vector3 currentHorizontalPlayerVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        // Subtract island velocity so acceleration smoothing only affects player-driven motion
+        Vector3 currentRelativeHorizontalVel = new Vector3(
+            rb.linearVelocity.x - islandVelocity.x,
+            0f,
+            rb.linearVelocity.z - islandVelocity.z
+        );
 
-        float accelFactor = isGrounded ? groundAccelFactor : (isGliding ? glidingAccelFactor : airAccelFactor);
-        Vector3 smoothedPlayerVel = Vector3.Lerp(currentHorizontalPlayerVel, targetVelocity, accelFactor * Time.fixedDeltaTime);
+        float accelFactor = isGrounded
+            ? groundAccelFactor
+            : (isGliding ? glidingAccelFactor : airAccelFactor);
 
-        Vector3 targetVel = new Vector3(smoothedPlayerVel.x + currentIslandSpeed.x, currentIslandSpeed.y, smoothedPlayerVel.z + currentIslandSpeed.z); 
+        Vector3 smoothedPlayerVel = Vector3.Lerp(
+            currentRelativeHorizontalVel,
+            targetVelocity,
+            accelFactor * Time.fixedDeltaTime
+        );
 
         if (isGrounded && !aimControllerScript.isAiming && moveDirection.magnitude > 0.1f && movingStraightDelay <= 0f)
         {
             Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
-            Quaternion nextRotation = Quaternion.Slerp(rb.rotation, targetRotation, rotationSpeed * Time.fixedDeltaTime);
-            rb.MoveRotation(nextRotation);
+            rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, rotationSpeed * Time.fixedDeltaTime));
         }
         else if (aimControllerScript.isAiming && !isGliding)
         {
@@ -455,8 +456,22 @@ public class PlayerController : MonoBehaviour
             rb.MoveRotation(rb.rotation * Quaternion.Euler(0f, yaw, 0f));
         }
 
-        if (isGrounded) rb.linearVelocity = targetVel;
-        else rb.linearVelocity = new Vector3(targetVel.x, rb.linearVelocity.y, targetVel.z);
+        if (isGrounded)
+        {
+            rb.linearVelocity = new Vector3(
+                smoothedPlayerVel.x + islandVelocity.x,
+                islandVelocity.y,
+                smoothedPlayerVel.z + islandVelocity.z
+            );
+        }
+        else
+        {
+            rb.linearVelocity = new Vector3(
+                smoothedPlayerVel.x + islandVelocity.x,
+                rb.linearVelocity.y,
+                smoothedPlayerVel.z + islandVelocity.z
+            );
+        }
     }
 
     private void FlyingMovements()
@@ -470,59 +485,49 @@ public class PlayerController : MonoBehaviour
         rb.linearVelocity = flightSpeed * flightDirection;
     }
 
-    private void IfMovingDiagonaly()
+    // Prevents sudden rotation snaps when releasing two diagonal movement keys sequentially
+    private void UpdateDiagonalReleaseBuffer()
     {
-        isMovingDiagonaly = Mathf.Abs(moveInput.x) > 0.1 && Mathf.Abs(moveInput.y) > 0.1;
+        isMovingDiagonally = Mathf.Abs(moveInput.x) > 0.1f && Mathf.Abs(moveInput.y) > 0.1f;
 
-        if (wasMovingDiagonaly && !isMovingDiagonaly)
+        if (wasMovingDiagonally && !isMovingDiagonally)
         {
             movingStraightDelay = diagonalReleaseBuffer;
         }
 
         movingStraightDelay -= Time.fixedDeltaTime;
-
-        wasMovingDiagonaly = isMovingDiagonaly;
+        wasMovingDiagonally = isMovingDiagonally;
     }
 
-    private void Gliding(Vector3 moveDirection)
+    // Orients character horizontally and clamps terminal fall speed while gliding
+    private void Gliding()
     {
         Vector3 camForward = mainCamera.transform.forward;
-
         camForward.y = 0f;
-
         Vector3 targetDir = camForward.normalized;
 
         if (targetDir.sqrMagnitude > 0.001f)
         {
-            Quaternion targetRotation;
-
             if (aimControllerScript.isAiming)
             {
                 float yaw = aimControllerScript.horizontalTurnAmount;
-
                 aimControllerScript.horizontalTurnAmount = 0f;
-
-                targetRotation = Quaternion.Euler(0f, yaw, 0f) * rb.rotation;
-
-                rb.MoveRotation(targetRotation);
+                rb.MoveRotation(Quaternion.Euler(0f, yaw, 0f) * rb.rotation);
             }
-
             else
             {
-                targetRotation = Quaternion.LookRotation(targetDir) * Quaternion.Euler(90f, 0f, 0f);
-
+                Quaternion targetRotation = Quaternion.LookRotation(targetDir) * Quaternion.Euler(90f, 0f, 0f);
                 rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRotation, rotationSpeed * Time.fixedDeltaTime));
             }
-
         }
 
         if (rb.linearVelocity.y < -glidingFallSpeed)
         {
             rb.linearVelocity = new Vector3(rb.linearVelocity.x, -glidingFallSpeed, rb.linearVelocity.z);
         }
-
     }
 
+    // Restores upright character orientation and offsets height when exiting horizontal glide pose
     private void UprightRotation(bool wasGliding)
     {
         Vector3 flatForward = Vector3.ProjectOnPlane(transform.forward + transform.up, Vector3.up).normalized;
@@ -531,19 +536,22 @@ public class PlayerController : MonoBehaviour
         {
             if (wasGliding)
             {
-                CapsuleCollider collider = capsuleCollider;
-                Vector3 repositioning = (2 * Vector3.up) * (collider.height / 2f);
-
+                Vector3 repositioning = Vector3.up * capsuleCollider.height;
                 rb.MovePosition(rb.position + repositioning);
             }
+
             Quaternion uprightRot = Quaternion.LookRotation(flatForward);
             rb.MoveRotation(Quaternion.Slerp(rb.rotation, uprightRot, rotationSpeed * Time.fixedDeltaTime));
         }
     }
 
-    private void Animation()
+    private void UpdateAnimations()
     {
-        if (isGrounded && (Mathf.Abs(rb.linearVelocity.x) > 5f || Mathf.Abs(rb.linearVelocity.z) > 5f))
+        Vector3 islandVelocity = currentIsland != null ? currentIsland.CurrentVelocity : Vector3.zero;
+        float relativeSpeedX = Mathf.Abs(rb.linearVelocity.x - islandVelocity.x);
+        float relativeSpeedZ = Mathf.Abs(rb.linearVelocity.z - islandVelocity.z);
+
+        if (isGrounded && (relativeSpeedX > 5f || relativeSpeedZ > 5f))
         {
             animator.SetBool("Walking", true);
 
@@ -551,7 +559,7 @@ public class PlayerController : MonoBehaviour
             {
                 shouldPlayWalkingSFX = false;
                 AudioManager.instance.PlaySFX(AudioManager.instance.walkingClip);
-                StartCoroutine(WaitingForPlayWalkingSFXRoutine());
+                StartCoroutine(ResetWalkingSFXCooldown());
             }
         }
         else
@@ -563,63 +571,35 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        if (!isGrounded && !isFlying && !isGliding && !isJumping)
-        {
-            animator.SetBool("Fall", true);
-        }
-        else
-        {
-            animator.SetBool("Fall", false);
-        }
-
-        if (aimControllerScript.isChargingBow)
-        {
-            animator.SetBool("Charging", true);
-        }
-        else
-        {
-            animator.SetBool("Charging", false);
-        }
+        animator.SetBool("Fall", !isGrounded && !isFlying && !isGliding && !isJumping);
+        animator.SetBool("Charging", aimControllerScript.isChargingBow);
+        animator.SetBool("Controlling", islandControllerScript.isFocusingIsland);
 
         if (isFlying)
         {
             animator.SetBool("Flying", true);
             if (shouldPlayFlyingSFX)
             {
-                AudioManager.instance.PlaySFX(AudioManager.instance.flyingClip);
                 shouldPlayFlyingSFX = false;
-                StartCoroutine(WaitingForPlayFlyingSFXRoutine());
+                AudioManager.instance.PlaySFX(AudioManager.instance.flyingClip);
+                StartCoroutine(ResetFlyingSFXCooldown());
             }
-            
         }
-
         else
         {
             animator.SetBool("Flying", false);
         }
-
-        if (islandControllerScript.isFocusingIsland)
-        {
-            animator.SetBool("Controlling", true);
-        }
-        else
-        {
-            animator.SetBool("Controlling", false);
-        }
-
     }
 
-    private IEnumerator WaitingForPlayWalkingSFXRoutine()
+    private IEnumerator ResetWalkingSFXCooldown()
     {
         yield return new WaitForSeconds(AudioManager.instance.walkingClip.length);
-
         shouldPlayWalkingSFX = true;
     }
 
-    private IEnumerator WaitingForPlayFlyingSFXRoutine()
+    private IEnumerator ResetFlyingSFXCooldown()
     {
         yield return new WaitForSeconds(AudioManager.instance.flyingClip.length);
-
         shouldPlayFlyingSFX = true;
     }
 
@@ -627,23 +607,20 @@ public class PlayerController : MonoBehaviour
     {
         if (isGrounded)
         {
-            currentIslandScript = collision.gameObject.GetComponentInParent<IslandScript>();
-
-            if (currentIslandScript != null)
+            IslandScript hitIsland = collision.gameObject.GetComponentInParent<IslandScript>();
+            if (hitIsland != null)
             {
-                currentIslandSpeed = currentIslandScript.movement / Time.fixedDeltaTime;
+                currentIsland = hitIsland;
             }
         }
     }
 
     private void OnCollisionExit(Collision collision)
     {
-        IslandScript collisionIslandScript = collision.gameObject.GetComponentInParent<IslandScript>();
-
-        if (collisionIslandScript == currentIslandScript)
+        IslandScript exitedIsland = collision.gameObject.GetComponentInParent<IslandScript>();
+        if (exitedIsland != null && exitedIsland == currentIsland)
         {
-            currentIslandScript = null;
-            currentIslandSpeed = Vector3.zero;
+            currentIsland = null;
         }
     }
 }

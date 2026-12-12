@@ -1,5 +1,9 @@
 using UnityEngine;
 
+/// <summary>
+/// Centralized audio manager handling background music, 2D sound effects,
+/// interruptible/segmented clips, and spatialized 3D SFX.
+/// </summary>
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager instance;
@@ -34,26 +38,33 @@ public class AudioManager : MonoBehaviour
 
     private void Awake()
     {
-        if (instance == null) instance = this;
-        else Destroy(gameObject);
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        instance = this;
     }
 
     private void Start()
     {
-        if (backgroundMusic != null && musicSource != null)
+        if (musicSource == null) return;
+
+        // Prefer gameplay music when available, falling back to main menu music
+        AudioClip initialMusic = backgroundMusic != null ? backgroundMusic : mainMenuMusic;
+        if (initialMusic != null)
         {
-            musicSource.clip = backgroundMusic;
-            musicSource.loop = true;
-            musicSource.Play();
-        }
-        else if (mainMenuMusic != null && musicSource != null)
-        {
-            musicSource.clip = mainMenuMusic;
+            musicSource.clip = initialMusic;
             musicSource.loop = true;
             musicSource.Play();
         }
     }
 
+    #region 2D & Interruptible SFX
+
+    /// <summary>
+    /// Plays a one-shot sound effect with subtle random pitch variation.
+    /// </summary>
     public void PlaySFX(AudioClip clip, float volume = 1f, float pitchVariation = 0.08f)
     {
         if (clip == null || sfxSource == null) return;
@@ -62,6 +73,9 @@ public class AudioManager : MonoBehaviour
         sfxSource.PlayOneShot(clip, volume);
     }
 
+    /// <summary>
+    /// Plays a clip on the dedicated interruptible channel, replacing any active sound.
+    /// </summary>
     public void PlayInterruptibleSFX(AudioClip clip, float volume = 1f, bool loop = false)
     {
         if (clip == null || interruptibleSource == null) return;
@@ -73,6 +87,9 @@ public class AudioManager : MonoBehaviour
         interruptibleSource.Play();
     }
 
+    /// <summary>
+    /// Stops playback on the interruptible audio channel if currently playing.
+    /// </summary>
     public void StopInterruptibleSFX()
     {
         if (interruptibleSource != null && interruptibleSource.isPlaying)
@@ -81,6 +98,9 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Plays a timed clip segment starting at a specific offset using DSP scheduling.
+    /// </summary>
     public void PlaySFXSegment(AudioClip clip, float startTime, float duration, float volume = 1f)
     {
         if (clip == null || interruptibleSource == null) return;
@@ -96,32 +116,37 @@ public class AudioManager : MonoBehaviour
         interruptibleSource.SetScheduledEndTime(now + duration);
     }
 
+    #endregion
+
+    #region Spatial 3D SFX
+
+    /// <summary>
+    /// Spawns a temporary 3D audio source at a fixed world position.
+    /// </summary>
     public void PlaySFXAtPosition(AudioClip clip, Vector3 position, float volume = 1f)
     {
         if (clip == null) return;
 
-        GameObject tempAudio = new GameObject("Temp3DAudio");
+        GameObject tempAudio = CreateTemp3DAudioObject(clip, volume);
         tempAudio.transform.position = position;
-
-        AudioSource source = tempAudio.AddComponent<AudioSource>();
-        source.clip = clip;
-        source.volume = volume;
-        source.spatialBlend = 1f;
-        source.rolloffMode = AudioRolloffMode.Logarithmic;
-        source.minDistance = 2f;
-        source.maxDistance = 30f;
-
-        source.Play();
-        Destroy(tempAudio, clip.length);
     }
 
+    /// <summary>
+    /// Spawns a temporary 3D audio source parented to a moving target transform.
+    /// </summary>
     public void PlaySFXAttached(AudioClip clip, Transform target, float volume = 1f)
     {
         if (clip == null || target == null) return;
 
-        GameObject tempAudio = new GameObject("Temp3DAudio");
+        GameObject tempAudio = CreateTemp3DAudioObject(clip, volume);
         tempAudio.transform.SetParent(target);
         tempAudio.transform.localPosition = Vector3.zero;
+    }
+
+    // Instantiates a configured 3D AudioSource and schedules its cleanup
+    private GameObject CreateTemp3DAudioObject(AudioClip clip, float volume)
+    {
+        GameObject tempAudio = new GameObject("Temp3DAudio");
 
         AudioSource source = tempAudio.AddComponent<AudioSource>();
         source.clip = clip;
@@ -133,5 +158,9 @@ public class AudioManager : MonoBehaviour
 
         source.Play();
         Destroy(tempAudio, clip.length);
+
+        return tempAudio;
     }
+
+    #endregion
 }

@@ -1,13 +1,32 @@
 using UnityEngine;
 
+/// <summary>
+/// Handles arrow impact detection and destroys the projectile on valid surface hits.
+/// </summary>
 public class LightArrow : MonoBehaviour
 {
+    private int playerLayer;
+    private int groundLayer;
+
+    private void Awake()
+    {
+        playerLayer = LayerMask.NameToLayer("Player");
+        groundLayer = LayerMask.NameToLayer("Ground");
+    }
+
+    // Destroys the arrow on solid non-player, non-ground collisions and plays impact SFX
     private void OnTriggerEnter(Collider collider)
     {
-        if (!collider.isTrigger && collider.gameObject.layer != LayerMask.NameToLayer("Player") && collider.gameObject.layer != LayerMask.NameToLayer("Ground"))
+        if (collider.isTrigger) return;
+
+        int hitLayer = collider.gameObject.layer;
+        if (hitLayer == playerLayer || hitLayer == groundLayer) return;
+
+        if (AudioManager.instance != null)
         {
-           Destroy(gameObject);
-           AudioManager.instance.PlaySFXAtPosition(AudioManager.instance.arrowHitClip, transform.position);
+            AudioManager.instance.PlaySFXAtPosition(AudioManager.instance.arrowHitClip, transform.position);
         }
+
+        Destroy(gameObject);
     }
 }

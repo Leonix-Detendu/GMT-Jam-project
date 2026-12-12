@@ -1,34 +1,43 @@
+using System;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Unity.Cinemachine;
 
+/// <summary>
+/// Allows the player to focus on a controllable floating island via raycast,
+/// rotate it, or recall it to its previous position.
+/// </summary>
 public class IslandController : MonoBehaviour
 {
-    private Camera mainCamera;
-    private GameObject focusedIsland;
-    private IslandScript focusedIslandScript;
-
+    [Header("Targeting & Rotation")]
     [SerializeField] private float maxRangeOfRay = 100f;
     [SerializeField] private LayerMask islandLayerMask;
-    [HideInInspector] public bool isFocusingIsland => focusedIsland != null;
     [SerializeField] private CinemachineInputAxisController defaultCamera;
 
-    private float rotateInput;
+    [HideInInspector] public bool isFocusingIsland => focusedIsland != null;
 
+    private Camera mainCamera;
+    private Rigidbody rb;
     private BowAndAimController bowControllerScript;
+
+    private GameObject focusedIsland;
+    private IslandScript focusedIslandScript;
+    private float rotateInput;
 
     private void Start()
     {
         mainCamera = Camera.main;
+        rb = GetComponent<Rigidbody>();
         bowControllerScript = GetComponent<BowAndAimController>();
     }
 
+    #region Input System Callbacks
+
     public void OnFocusIsland(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
+        if (IsInputLocked())
         {
-            focusedIslandScript = null;
-            focusedIsland = null;
+            ClearFocusedIsland();
             return;
         }
 
@@ -36,44 +45,39 @@ public class IslandController : MonoBehaviour
         {
             if (bowControllerScript.isChargingBow) return;
 
+            // Sort raycast hits by distance so the closest valid island is selected first
             Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             RaycastHit[] hits = Physics.RaycastAll(ray, maxRangeOfRay, islandLayerMask);
-
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
             foreach (RaycastHit hit in hits)
             {
                 IslandScript hitIsland = hit.collider.GetComponentInParent<IslandScript>();
-
-                if (hitIsland == null || hitIsland.lastIslandWherePWasStanding)
-                    continue;
+                if (hitIsland == null || hitIsland.lastIslandWherePWasStanding) continue;
 
                 if (hitIsland.isControllable)
                 {
                     focusedIslandScript = hitIsland;
                     focusedIsland = focusedIslandScript.gameObject;
 
-                    Rigidbody rb = GetComponent<Rigidbody>();
+                    // Zero out horizontal velocity while keeping vertical fall/jump velocity
                     if (rb != null)
                     {
                         rb.linearVelocity = Vector3.Scale(rb.linearVelocity, Vector3.up);
                     }
-
                     break;
                 }
             }
         }
         else
         {
-            focusedIslandScript = null;
-            focusedIsland = null;
+            ClearFocusedIsland();
         }
     }
 
     public void OnRecallIsland(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (IsInputLocked()) return;
 
         if (focusedIsland != null && focusedIslandScript.isBackable)
         {
@@ -83,31 +87,27 @@ public class IslandController : MonoBehaviour
 
     public void OnRotateIsland(InputValue value)
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (IsInputLocked()) return;
 
         rotateInput = value.Get<float>();
     }
 
+    #endregion
+
     private void Update()
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (IsInputLocked()) return;
 
-        if (isFocusingIsland)
+        // Disable free orbital look while focusing on an island
+        if (defaultCamera != null)
         {
-            defaultCamera.enabled = false;
-        }
-        else
-        {
-            defaultCamera.enabled = true;
+            defaultCamera.enabled = !isFocusingIsland;
         }
     }
 
     private void FixedUpdate()
     {
-        if (GameManager.instance != null && GameManager.instance.IsInputBlocked)
-            return;
+        if (IsInputLocked()) return;
 
         if (focusedIsland != null && focusedIslandScript.isRotatable)
         {
@@ -120,6 +120,7 @@ public class IslandController : MonoBehaviour
         }
     }
 
+    // Smoothly turns the player toward the currently focused island on the horizontal plane
     private void LookAtControlledIsland(Transform targetIsland, float turnSpeed = 8f)
     {
         if (targetIsland == null) return;
@@ -130,15 +131,31 @@ public class IslandController : MonoBehaviour
         if (flatDir.sqrMagnitude > 0.001f)
         {
             Quaternion targetRot = Quaternion.LookRotation(flatDir.normalized);
+            Quaternion smoothedRot = Quaternion.Slerp(
+                rb != null ? rb.rotation : transform.rotation,
+                targetRot,
+                turnSpeed * Time.fixedDeltaTime
+            );
 
-            if (TryGetComponent<Rigidbody>(out Rigidbody rb))
+            if (rb != null)
             {
-                rb.MoveRotation(Quaternion.Slerp(rb.rotation, targetRot, turnSpeed * Time.fixedDeltaTime));
+                rb.MoveRotation(smoothedRot);
             }
             else
             {
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.fixedDeltaTime);
+                transform.rotation = smoothedRot;
             }
         }
+    }
+
+    private void ClearFocusedIsland()
+    {
+        focusedIslandScript = null;
+        focusedIsland = null;
+    }
+
+    private bool IsInputLocked()
+    {
+        return GameManager.instance != null && GameManager.instance.IsInputBlocked;
     }
 }
